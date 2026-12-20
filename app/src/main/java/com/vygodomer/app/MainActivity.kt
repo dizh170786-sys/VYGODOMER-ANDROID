@@ -327,9 +327,12 @@ class MainActivity : Activity() {
         bar.addView(actionRow, LinearLayout.LayoutParams(-1, dp(62)).apply { leftMargin = dp(8); rightMargin = dp(8); bottomMargin = dp(4) })
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         historyButton = actionButton("▤  " + tr("ЖУРНАЛ"), false) { toggleHistory() }
-        if (currentTab == 0) row.addView(actionButton("↺  " + tr("ОЧИСТИТЬ"), false) { clearComparison() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
-        row.addView(historyButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
-        else row.addView(actionButton(tr("СОХРАНИТЬ ПОЛЯ"), false) { persistDiscount(); toast(tr("Введённые значения сохранены.")) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
+        if (currentTab == 0) {
+            row.addView(actionButton("↺  " + tr("ОЧИСТИТЬ"), false) { clearComparison() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
+            row.addView(historyButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
+        } else {
+            row.addView(actionButton(tr("СОХРАНИТЬ ПОЛЯ"), false) { persistDiscount(); toast(tr("Введённые значения сохранены.")) }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        }
         bar.addView(row); root.addView(bar)
     }
     private fun compareProducts() {
