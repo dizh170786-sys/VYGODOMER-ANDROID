@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.os.Bundle
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.InputType
@@ -13,6 +14,7 @@ import android.text.Editable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -56,6 +58,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         currentTab = savedInstanceState?.getInt("tab") ?: 0
         darkTheme = prefs.getBoolean("dark_theme", false)
         themeIndex = prefs.getInt("theme_index", 0).coerceIn(0, 5)
@@ -231,6 +234,14 @@ class MainActivity : Activity() {
         val name = field(tr("Название товара"), false).apply { setText(label) }
         val price = field(tr("Цена"), true).apply { setText(priceValue) }
         val amount = field(tr("Количество"), true).apply { setText(amountValue) }
+        // При открытии клавиатуры автоматически прокручиваем карточку к активному полю.
+        listOf(name, price, amount).forEach { input ->
+            input.setOnFocusChangeListener { focusedView, hasFocus ->
+                if (hasFocus) focusedView.post {
+                    focusedView.requestRectangleOnScreen(Rect(0, 0, focusedView.width, focusedView.height), true)
+                }
+            }
+        }
         val fieldsScroll = ScrollView(this).apply {
             isFillViewport = false
             isVerticalScrollBarEnabled = true
@@ -338,7 +349,17 @@ class MainActivity : Activity() {
 
         sorted.forEachIndexed { index, item ->
             val ratio = if (max == min) 0.0 else (item.second - min) / (max - min)
-            val color = when { ratio <= 0.25 -> interpolate(Color.rgb(25,145,78), Color.rgb(100,170,95), ratio / 0.25); ratio <= 0.5 -> interpolate(Color.rgb(100,170,95), Color.rgb(190,174,76), (ratio-0.25)/0.25); ratio <= 0.75 -> interpolate(Color.rgb(190,174,76), Color.rgb(205,128,76), (ratio-0.5)/0.25); else -> interpolate(Color.rgb(205,128,76), Color.rgb(170,70,70), (ratio-0.75)/0.25) }
+            // Многоцветная шкала выгодности: зелёный → салатовый → жёлтый → оранжевый → красный.
+            val palette = intArrayOf(
+                Color.rgb(20, 145, 75),
+                Color.rgb(125, 185, 65),
+                Color.rgb(220, 185, 45),
+                Color.rgb(235, 130, 45),
+                Color.rgb(190, 55, 55)
+            )
+            val scaled = ratio.coerceIn(0.0, 1.0) * (palette.size - 1)
+            val segment = scaled.toInt().coerceAtMost(palette.size - 2)
+            val color = interpolate(palette[segment], palette[segment + 1], scaled - segment)
             val mark = when {
                 max == min -> "★"
                 index == 0 -> "★"
