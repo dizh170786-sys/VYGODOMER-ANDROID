@@ -96,16 +96,17 @@ class MainActivity : Activity() {
 
         historyPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            visibility = View.GONE
+            visibility = if (historyOpen) View.VISIBLE else View.GONE
             setPadding(dp(7), dp(6), dp(7), dp(6))
             background = rounded(panel, panel2, 12)
         }
-        root.addView(historyPanel, LinearLayout.LayoutParams(-1, dp(116)).apply { bottomMargin = dp(5) })
-
         workArea = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         root.addView(workArea, LinearLayout.LayoutParams(-1, 0, 1f))
 
         if (currentTab == 0) buildComparison() else buildDiscount()
+
+        // Журнал расположен внизу экрана — непосредственно над панелью действий.
+        root.addView(historyPanel, LinearLayout.LayoutParams(-1, dp(116)).apply { topMargin = dp(5) })
         buildBottomBar()
         setContentView(root)
     }
