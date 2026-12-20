@@ -123,7 +123,21 @@ class MainActivity : Activity() {
         }
         productStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
         horizontal.addView(productStrip, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        
         workArea.addView(horizontal, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(5) })
+        val pager = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(5), 0, dp(2)) }
+        val pageLabel = text("Товар 1 из 2", 12, true, muted).apply { gravity = Gravity.CENTER }
+        val previous = actionButton("← НАЗАД", false) { horizontal.smoothScrollTo((horizontal.scrollX - horizontal.width).coerceAtLeast(0), 0) }
+        val next = actionButton("ВПЕРЁД →", false) { horizontal.smoothScrollTo(horizontal.scrollX + horizontal.width, 0) }
+        pager.addView(previous, LinearLayout.LayoutParams(0, dp(38), 1f).apply { rightMargin = dp(5) })
+        pager.addView(pageLabel, LinearLayout.LayoutParams(0, dp(38), 0.8f))
+        pager.addView(next, LinearLayout.LayoutParams(0, dp(38), 1f).apply { leftMargin = dp(5) })
+        workArea.addView(pager)
+        horizontal.setOnScrollChangeListener { _, scrollX, _, _, _ ->
+            val page = if (horizontal.width == 0) 0 else (scrollX / horizontal.width).coerceIn(0, products.size - 1)
+            pageLabel.text = "Товар ${page + 1} из ${products.size}"
+        }
+
         val saved = loadProducts()
         if (saved.isEmpty()) {
             addProduct("Товар 1", "", "")
