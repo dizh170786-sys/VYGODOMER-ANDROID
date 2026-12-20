@@ -256,12 +256,36 @@ class MainActivity : Activity() {
         val min = sorted.first().second; val max = sorted.last().second
         resultBox.removeAllViews()
         resultBox.addView(text(tr("ЛУЧШИЙ ВЫБОР") + " · ${sorted.first().first}", 15, true, green))
-        sorted.forEach { item ->
+
+        // Компактная сравнительная таблица: название, цена за единицу и место по выгоде.
+        val tableHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(5), dp(8), dp(5))
+            background = rounded(panel2, panel2, 7)
+        }
+        tableHeader.addView(text(tr("ТОВАР"), 9, true, muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
+        tableHeader.addView(text(tr("ЦЕНА ЗА 1"), 9, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        tableHeader.addView(text(tr("ОЦЕНКА"), 9, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
+        resultBox.addView(tableHeader, match().apply { topMargin = dp(4) })
+        sorted.forEachIndexed { index, item ->
             val t = if (max == min) 0.0 else (item.second - min) / (max - min)
-            val color = interpolate(Color.rgb(46, 112, 78), Color.rgb(112, 76, 83), t)
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(4), dp(8), dp(4)); background = rounded(color, color, 8) }
-            row.addView(text(item.first, 12, true, white), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(text("${money(item.second)}", 14, true, green))
+            val color = interpolate(Color.rgb(35, 112, 73), Color.rgb(145, 65, 65), t)
+            val mark = when {
+                max == min -> "★"
+                index == 0 -> "★"
+                index == sorted.lastIndex -> "▲"
+                else -> "●"
+            }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(8), dp(6), dp(8), dp(6))
+                background = rounded(color, color, 7)
+            }
+            row.addView(text(item.first, 11, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
+            row.addView(text(money(item.second), 12, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(text(mark, 13, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
             resultBox.addView(row, match().apply { topMargin = dp(3) })
         }
         resultBox.addView(text(tr("Цена за 1") + " $unit · " + tr("разница") + ": ${money(max - min)}", 10, false, muted))
