@@ -8,6 +8,8 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.InputType
+import android.text.TextWatcher
+import android.text.Editable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -198,7 +200,14 @@ class MainActivity : Activity() {
         products.add(p)
         val cardWidth = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 58
         productStrip.addView(card, LinearLayout.LayoutParams(dp(cardWidth), ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = dp(8) })
-        card.setOnFocusChangeListener { _, _ -> persistProducts() }
+        val saveWatcher = object : TextWatcher {
+            override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) { persistProducts() }
+            override fun afterTextChanged(value: Editable?) {}
+        }
+        name.addTextChangedListener(saveWatcher)
+        price.addTextChangedListener(saveWatcher)
+        amount.addTextChangedListener(saveWatcher)
     }
 
     private fun renumberProducts() {
@@ -243,7 +252,7 @@ class MainActivity : Activity() {
             values.add(p.name.text.toString().trim() to (price / amount))
         }
         val sorted = values.sortedBy { it.second }
-        val unit = units[unitSpinner.selectedItemPosition].substringAfter("(").substringBefore(")")
+        val unit = localizedUnits()[unitSpinner.selectedItemPosition].substringAfter("(").substringBefore(")")
         val min = sorted.first().second; val max = sorted.last().second
         resultBox.removeAllViews()
         resultBox.addView(text(tr("ЛУЧШИЙ ВЫБОР") + " · ${sorted.first().first}", 15, true, green))
@@ -256,7 +265,7 @@ class MainActivity : Activity() {
             resultBox.addView(row, match().apply { topMargin = dp(3) })
         }
         resultBox.addView(text(tr("Цена за 1") + " $unit · " + tr("разница") + ": ${money(max - min)}", 10, false, muted))
-        resultPlain = "Самый выгодный: ${sorted.first().first}\n" + sorted.joinToString("\n") { "${it.first}: ${money(it.second)} за 1 $unit" } + "\nРазница: ${money(max - min)}"
+        resultPlain = tr("Самый выгодный") + ": ${sorted.first().first}\n" + sorted.joinToString("\n") { "${it.first}: ${money(it.second)} " + tr("за 1") + " $unit" } + "\n" + tr("Разница") + ": ${money(max - min)}"
         prefs.edit().putString("last_result", resultPlain).apply()
         persistProducts()
         autoSaveHistory(0, resultPlain)
@@ -266,7 +275,7 @@ class MainActivity : Activity() {
         val price = number(discountPrice); val percent = number(discountPercent)
         if (price == null || percent == null || price < 0 || percent < 0 || percent > 100) { toast(tr("Проверь цену и скидку от 0 до 100%.")); return }
         val saving = price * percent / 100.0
-        resultPlain = "ЦЕНА ДО СКИДКИ: ${money(price)}\nСКИДКА: ${money(percent)}%\nЭКОНОМИЯ: ${money(saving)}\nК ОПЛАТЕ: ${money(price - saving)}"
+        resultPlain = tr("ЦЕНА ДО СКИДКИ") + ": ${money(price)}\n" + tr("СКИДКА") + ": ${money(percent)}%\n" + tr("ЭКОНОМИЯ") + ": ${money(saving)}\n" + tr("К ОПЛАТЕ") + ": ${money(price - saving)}"
         prefs.edit().putString("last_discount_result", resultPlain).apply()
         renderDiscountResult(price, percent, saving)
         persistDiscount()
@@ -290,7 +299,7 @@ class MainActivity : Activity() {
         val now = System.currentTimeMillis()
         val item = JSONObject()
             .put("tab", tab).put("result", result).put("time", now)
-            .put("comment", dateTime(now)).put("pinned", false)
+            .put("comment", "").put("pinned", false)
         if (tab == 0) {
             val input = JSONArray()
             products.forEach { input.put(JSONObject().put("name", it.name.text.toString()).put("price", it.price.text.toString()).put("amount", it.amount.text.toString())) }
