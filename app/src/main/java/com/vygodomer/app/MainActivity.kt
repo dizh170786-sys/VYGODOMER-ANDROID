@@ -297,7 +297,7 @@ class MainActivity : Activity() {
     // при запуске приложения и восстановлении записи из журнала.
     private fun renderComparison(sorted: List<Pair<String, Double>>) {
         if (sorted.isEmpty()) return
-        val unit = localizedUnits()[prefs.getInt("unit", 0).coerceIn(units.indices)].substringAfter("(").substringBefore(")")
+        val unit = localizedUnits()[if (::unitSpinner.isInitialized) unitSpinner.selectedItemPosition.coerceIn(units.indices) else prefs.getInt("unit", 0).coerceIn(units.indices)].substringAfter("(").substringBefore(")")
         val min = sorted.first().second
         val max = sorted.last().second
         resultBox.removeAllViews()
@@ -335,9 +335,9 @@ class MainActivity : Activity() {
             resultBox.addView(row, match().apply { topMargin = dp(3) })
         }
         resultBox.addView(text(tr("Цена за 1") + " $unit · " + tr("разница") + ": ${money(max - min)}", 10, false, muted))
-        resultPlain = tr("Самый выгодный") + ": ${sorted.first().first}\\n" +
-            sorted.joinToString("\\n") { "${it.first}: ${money(it.second)} " + tr("за 1") + " $unit" } +
-            "\\n" + tr("Разница") + ": ${money(max - min)}"
+        resultPlain = tr("Самый выгодный") + ": ${sorted.first().first}\n" +
+            sorted.joinToString("\n") { "${it.first}: ${money(it.second)} " + tr("за 1") + " $unit" } +
+            "\n" + tr("Разница") + ": ${money(max - min)}"
     }
 
     private fun calculateDiscount() {
