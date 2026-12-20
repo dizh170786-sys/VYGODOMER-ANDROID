@@ -128,13 +128,14 @@ class MainActivity : Activity() {
         workArea.addView(text(tr("ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ"), 10, true, muted))
         unitSpinner = Spinner(this).apply {
             adapter = themedAdapter(localizedUnits())
+            setPopupBackgroundDrawable(rounded(panel, panel2, 10))
             setSelection(prefs.getInt("unit", 0).coerceIn(units.indices))
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) { prefs.edit().putInt("unit", position).apply() }
             }
         }
-        workArea.addView(unitSpinner, LinearLayout.LayoutParams(-1, dp(42)))
+        workArea.addView(unitSpinner, LinearLayout.LayoutParams(-1, dp(48)))
         val horizontal = HorizontalScrollView(this).apply {
             isFillViewport = false
             isHorizontalScrollBarEnabled = true
@@ -634,12 +635,12 @@ class MainActivity : Activity() {
     private fun themedAdapter(values: Array<String>): ArrayAdapter<String> = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, values) {
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val v = super.getView(position, convertView, parent) as TextView
-            v.setTextColor(white); v.textSize = 15f; v.setPadding(dp(10), dp(8), dp(10), dp(8)); v.background = rounded(panel2, panel2, 9)
+            v.setTextColor(white); v.textSize = 15f; v.minHeight = dp(44); v.setPadding(dp(12), dp(10), dp(12), dp(10)); v.background = rounded(panel2, panel2, 9)
             return v
         }
         override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
             val v = super.getDropDownView(position, convertView, parent) as TextView
-            v.setTextColor(white); v.textSize = 15f; v.setPadding(dp(12), dp(12), dp(12), dp(12)); v.setBackgroundColor(panel)
+            v.setTextColor(white); v.textSize = 15f; v.minHeight = dp(48); v.setPadding(dp(14), dp(13), dp(14), dp(13)); v.setBackgroundColor(panel2)
             return v
         }
     }.also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
