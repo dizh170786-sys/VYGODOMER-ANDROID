@@ -361,7 +361,7 @@ class MainActivity : Activity() {
             val chartScroll = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = true
                 isFillViewport = false
-                addView(chart, HorizontalScrollView.LayoutParams(
+                addView(chart, ViewGroup.LayoutParams(
                     maxOf(dp(300), dp(sorted.size * 82)), dp(158)))
             }
             resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, dp(158)).apply { topMargin = dp(3) })
