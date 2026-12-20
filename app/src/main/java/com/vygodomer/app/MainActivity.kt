@@ -24,6 +24,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.WindowInsets
 import android.widget.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -45,6 +46,7 @@ class MainActivity : Activity() {
     private var keyboardShiftCards: View? = null
     private var keyboardShiftUnitRow: View? = null
     private var keyboardShiftApplied = 0f
+    private var keyboardWasVisible = false
     private val productFieldScrolls = mutableListOf<ScrollView>()
     private lateinit var historyButton: Button
     private lateinit var unitSpinner: Spinner
@@ -176,21 +178,31 @@ class MainActivity : Activity() {
 
     private fun updateKeyboardCardPosition(container: View) {
         if (!container.isAttachedToWindow) return
-        val visible = Rect()
-        container.getWindowVisibleDisplayFrame(visible)
+
+        val visibleFrame = Rect()
+        container.getWindowVisibleDisplayFrame(visibleFrame)
+        val rootView = container.rootView
         val rootLocation = IntArray(2)
-        container.rootView.getLocationOnScreen(rootLocation)
-        val rootBottom = rootLocation[1] + container.rootView.height
-        val keyboardHeight = rootBottom - visible.bottom
-        val keyboardVisible = keyboardHeight > dp(140)
+        rootView.getLocationOnScreen(rootLocation)
+        val rootBottom = rootLocation[1] + rootView.height
+
+        // On Android 11+ read the actual IME inset. The visible-frame fallback
+        // is retained for Android 6–10.
+        val imeBottom = if (Build.VERSION.SDK_INT >= 30) {
+            rootView.rootWindowInsets?.getInsets(WindowInsets.Type.ime())?.bottom ?: 0
+        } else 0
+        val keyboardTop = if (imeBottom > dp(140)) rootBottom - imeBottom else visibleFrame.bottom
+        val keyboardVisible = (rootBottom - keyboardTop) > dp(140)
+
         val cards = keyboardShiftCards
         val firstCard = products.firstOrNull()?.card
         val shift = if (keyboardVisible && currentTab == 0 && cards != null && firstCard != null) {
             val cardLocation = IntArray(2)
             firstCard.getLocationOnScreen(cardLocation)
-            // Add back the previous translation to measure the card's natural position.
-            val cardBottom = cardLocation[1] + firstCard.height + keyboardShiftApplied
-            (cardBottom - visible.bottom).coerceAtLeast(0f)
+            // Measure the unshifted card edge so repeated insets/layout callbacks
+            // never accumulate translations.
+            val naturalCardBottom = cardLocation[1] + firstCard.height + keyboardShiftApplied
+            (naturalCardBottom - keyboardTop).coerceAtLeast(0f)
         } else 0f
 
         val delta = shift - keyboardShiftApplied
@@ -200,6 +212,29 @@ class MainActivity : Activity() {
             cards?.translationY = (cards?.translationY ?: 0f) - delta
             keyboardShiftApplied = shift
         }
+
+        // Reveal the focused input once the keyboard has actually appeared.
+        // This keeps the active value field inside the card's own viewport.
+        if (keyboardVisible && !keyboardWasVisible && currentTab == 0) {
+            val focusedIndex = products.indexOfFirst { it.name.hasFocus() || it.price.hasFocus() || it.amount.hasFocus() }
+            if (focusedIndex >= 0 && focusedIndex < productFieldScrolls.size) {
+                val product = products[focusedIndex]
+                val focused = when {
+                    product.name.hasFocus() -> product.name
+                    product.price.hasFocus() -> product.price
+                    else -> product.amount
+                }
+                val scroller = productFieldScrolls[focusedIndex]
+                scroller.post {
+                    val rect = Rect(0, 0, focused.width, focused.height)
+                    scroller.getChildAt(0)?.let { fields ->
+                        fields.offsetDescendantRectToMyCoords(focused, rect)
+                        scroller.requestChildRectangleOnScreen(fields, rect, true)
+                    }
+                }
+            }
+        }
+        keyboardWasVisible = keyboardVisible
     }
 
     private fun buildComparison() {
@@ -326,7 +361,7 @@ class MainActivity : Activity() {
                 if (hasFocus) {
                     fieldsScroll.post {
                         val rect = Rect(0, 0, focusedView.width, focusedView.height)
-                        fieldsScroll.offsetDescendantRectToMyCoords(focusedView, rect)
+                        fields.offsetDescendantRectToMyCoords(focusedView, rect)
                         fieldsScroll.requestChildRectangleOnScreen(fields, rect, true)
                     }
                 }
