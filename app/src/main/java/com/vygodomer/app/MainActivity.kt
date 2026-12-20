@@ -190,7 +190,7 @@ class MainActivity : Activity() {
         if (currentTab == 0) {
             top.addView(actionButton("+ ТОВАР", false) {
                 addProduct("Товар ${products.size + 1}", "", "")
-                val hs = workArea.getChildAt(1) as? HorizontalScrollView
+                val hs = workArea.getChildAt(2) as? HorizontalScrollView
                 hs?.post { hs.fullScroll(View.FOCUS_RIGHT) }
                 persistProducts()
             }, LinearLayout.LayoutParams(0, dp(43), 1f).apply { leftMargin = dp(4) })
