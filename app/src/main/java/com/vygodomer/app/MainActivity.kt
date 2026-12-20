@@ -72,7 +72,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
         currentTab = savedInstanceState?.getInt("tab") ?: 0
         darkTheme = prefs.getBoolean("dark_theme", false)
         themeIndex = prefs.getInt("theme_index", 0).coerceIn(0, 5)
@@ -98,7 +98,7 @@ class MainActivity : Activity() {
         val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         heading.background = rounded(Color.rgb(18, 105, 67), Color.rgb(18, 105, 67), 14)
         heading.setPadding(dp(10), dp(5), dp(6), dp(5))
-        heading.addView(text(tr("ВЫГОДОМЕР"), 17, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        heading.addView(text(tr("КАЛЬКУЛЯТОР ТОВАРОВ"), 17, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         heading.addView(actionButton("◐", false) { switchTheme() }, LinearLayout.LayoutParams(dp(42), dp(38)))
         heading.addView(actionButton("⚙", false) { showSettings() }, LinearLayout.LayoutParams(dp(42), dp(38)))
         root.addView(heading)
@@ -161,7 +161,7 @@ class MainActivity : Activity() {
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) { prefs.edit().putInt("unit", position).apply() }
             }
         }
-        unitRow.addView(unitSpinner, LinearLayout.LayoutParams(0, dp(44), 0.85f)); workArea.addView(unitRow, match())
+        unitRow.addView(unitSpinner, LinearLayout.LayoutParams(0, dp(44), 0.425f)); workArea.addView(unitRow, match())
         allProductsMode = false
         productStrip = LinearLayout(this).apply { orientation = if (allProductsMode) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
         horizontalCards = HorizontalScrollView(this).apply { isFillViewport = false; isHorizontalScrollBarEnabled = true }
@@ -555,7 +555,7 @@ class MainActivity : Activity() {
         historyPanel.removeAllViews()
         val title = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         title.addView(text(tr("ИСТОРИЯ · ИЗБРАННОЕ СВЕРХУ"), 11, true, green), LinearLayout.LayoutParams(0, dp(25), 1f))
-        title.addView(actionButton("⌫", false) { confirmClearHistory() }.apply {
+        title.addView(actionButton("🗑", false) { confirmClearHistory() }.apply {
             textSize = 15f
             contentDescription = tr("Удалить всю историю")
         }, LinearLayout.LayoutParams(dp(34), dp(28)).apply { rightMargin = dp(4) })
@@ -586,7 +586,7 @@ class MainActivity : Activity() {
                 }
             }
             row.addView(pin, LinearLayout.LayoutParams(dp(36), dp(32)))
-            val delete = actionButton("×", false) { confirmDeleteHistoryItem(obj) }.apply {
+            val delete = actionButton("🗑", false) { confirmDeleteHistoryItem(obj) }.apply {
                 textSize = 19f
                 contentDescription = tr("Удалить запись")
             }
@@ -842,7 +842,7 @@ class MainActivity : Activity() {
             "ЭКОНОМИЯ" to "SAVINGS", "К ОПЛАТЕ" to "TOTAL", "Экономия" to "Savings",
             "скидка" to "discount", "Комментарий к этому расчёту" to "Comment on this calculation",
             "Заполни название, цену и количество товара" to "Enter product name, price and quantity for product",
-            "ВЫГОДОМЕР" to "VYGODOMER",
+            "КАЛЬКУЛЯТОР ТОВАРОВ" to "PRODUCT CALCULATOR",
             "Умный расчёт — максимум выгоды" to "Smart calculations — maximum value",
             "РАССЧИТАТЬ" to "CALCULATE", "ЖУРНАЛ" to "HISTORY", "ДОБАВИТЬ ТОВАР" to "ADD PRODUCT",
             "ЯЗЫК ПРИЛОЖЕНИЯ" to "APP LANGUAGE", "НАСТРОЙКИ" to "SETTINGS",
