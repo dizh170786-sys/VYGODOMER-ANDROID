@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var unitSpinner: Spinner
     private lateinit var discountPrice: EditText
     private lateinit var discountPercent: EditText
+    private lateinit var saveComment: EditText
     private var currentTab = 0
     private var resultPlain = ""
     private val prefs by lazy { getSharedPreferences("vygodomer_history", Context.MODE_PRIVATE) }
@@ -68,9 +69,9 @@ class MainActivity : Activity() {
         resultBox.addView(resultText)
         root.addView(resultBox, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(4) })
 
-        root.addView(section("ПОСЛЕДНИЕ СОХРАНЁННЫЕ"))
+        root.addView(section("ИСТОРИЯ РАСЧЁТОВ · ИЗБРАННОЕ ВВЕРХУ"))
         recentBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(recentBox, LinearLayout.LayoutParams(-1, dp(66)))
+        root.addView(recentBox, LinearLayout.LayoutParams(-1, dp(112)))
 
         val scroll = ScrollView(this).apply { isFillViewport = false }
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(3), 0, dp(12)) }
@@ -103,7 +104,10 @@ class MainActivity : Activity() {
             buttons.addView(actionButton("ОЧИСТИТЬ", false) { clearComparison() }, LinearLayout.LayoutParams(0, dp(45), 1f).apply { rightMargin = dp(4) })
             buttons.addView(actionButton("СРАВНИТЬ", true) { compareProducts() }, LinearLayout.LayoutParams(0, dp(45), 1f).apply { leftMargin = dp(4) })
             page.addView(buttons)
-            page.addView(actionButton("СОХРАНИТЬ РЕЗУЛЬТАТ", false) { saveCurrentResult() })
+            page.addView(section("КОММЕНТАРИЙ К РАСЧЁТУ"))
+            saveComment = field("Например: магазин А, акция до пятницы", false)
+            page.addView(saveComment)
+            page.addView(actionButton("СОХРАНИТЬ В ИСТОРИЮ", false) { saveCurrentResult() })
         } else {
             page.addView(section("КАЛЬКУЛЯТОР СКИДКИ"))
             discountPrice = field("Исходная цена", true)
@@ -116,7 +120,10 @@ class MainActivity : Activity() {
                 resultPlain = ""; prefs.edit().putString("last_discount_result", "").apply()
                 renderPlain("Здесь появится результат расчёта.")
             })
-            page.addView(actionButton("СОХРАНИТЬ РЕЗУЛЬТАТ", false) { saveCurrentResult() })
+            page.addView(section("КОММЕНТАРИЙ К РАСЧЁТУ"))
+            saveComment = field("Короткая заметка к расчёту", false)
+            page.addView(saveComment)
+            page.addView(actionButton("СОХРАНИТЬ В ИСТОРИЮ", false) { saveCurrentResult() })
         }
         refreshRecent()
         setContentView(root)
@@ -213,7 +220,7 @@ class MainActivity : Activity() {
     private fun saveCurrentResult() {
         if (resultPlain.isBlank()) { toast("Сначала выполни расчёт."); return }
         val arr = JSONArray(prefs.getString("saved_results", "[]"))
-        val item = JSONObject().put("tab", currentTab).put("result", resultPlain).put("time", System.currentTimeMillis())
+        val item = JSONObject().put("tab", currentTab).put("result", resultPlain).put("time", System.currentTimeMillis()).put("comment", saveComment.text.toString().trim()).put("pinned", false)
         if (currentTab == 0) {
             val input = JSONArray()
             products.forEach { input.put(JSONObject().put("name", it.name.text.toString()).put("price", it.price.text.toString()).put("amount", it.amount.text.toString())) }
@@ -230,19 +237,46 @@ class MainActivity : Activity() {
         recentBox.removeAllViews()
         val arr = JSONArray(prefs.getString("saved_results", "[]"))
         if (arr.length() == 0) {
-            val best = prefs.getString("last_result", "")?.lineSequence()?.firstOrNull().orEmpty()
-            recentBox.addView(text(if (best.isBlank()) "Пока нет сохранённых результатов." else best, 12, true, muted))
+            recentBox.addView(text("Пока история пуста. Сохраняй расчёты, чтобы вернуться к ним позже.", 12, false, muted))
             return
         }
-        val latest = (0 until arr.length()).map { arr.getJSONObject(it) }.asReversed().take(2)
-        latest.forEachIndexed { index, obj ->
-            val label = obj.optString("result").lineSequence().firstOrNull().orEmpty()
-            val item = text(label.ifBlank { "Сохранённый расчёт" }, 12, true, blue).apply {
-                setPadding(dp(8), dp(5), dp(8), dp(5))
+        val entries = (0 until arr.length()).map { arr.getJSONObject(it) }
+            .sortedWith(compareByDescending<JSONObject> { it.optBoolean("pinned", false) }.thenByDescending { it.optLong("time", 0L) })
+            .take(4)
+        entries.forEach { obj ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(5), dp(2), dp(5), dp(2))
                 background = rounded(Color.WHITE, 0xFFDCE5EE.toInt(), 9)
+            }
+            val title = obj.optString("result").lineSequence().firstOrNull().orEmpty()
+            val note = obj.optString("comment")
+            val caption = text((if (obj.optBoolean("pinned")) "★ " else "") + title + if (note.isNotBlank()) " · $note" else "", 11, true, blue).apply {
+                setPadding(dp(4), dp(3), dp(4), dp(3))
                 setOnClickListener { restoreSaved(obj) }
             }
-            recentBox.addView(item, LinearLayout.LayoutParams(-1, dp(28)).apply { bottomMargin = dp(3) })
+            row.addView(caption, LinearLayout.LayoutParams(0, dp(30), 1f))
+            val pin = Button(this).apply {
+                text = if (obj.optBoolean("pinned")) "★" else "☆"
+                isAllCaps = false
+                textSize = 17f
+                setTextColor(if (obj.optBoolean("pinned")) Color.rgb(190, 135, 20) else muted)
+                background = rounded(0xFFF7F9FC.toInt(), 0xFFE0E7EF.toInt(), 8)
+                setOnClickListener {
+                    obj.put("pinned", !obj.optBoolean("pinned"))
+                    val updated = JSONArray()
+                    for (i in 0 until arr.length()) {
+                        val old = arr.getJSONObject(i)
+                        updated.put(if (old.optLong("time") == obj.optLong("time") && old.optString("result") == obj.optString("result")) obj else old)
+                    }
+                    prefs.edit().putString("saved_results", updated.toString()).apply()
+                    refreshRecent()
+                }
+            }
+            row.addView(pin, LinearLayout.LayoutParams(dp(38), dp(32)))
+            row.setOnClickListener { restoreSaved(obj) }
+            recentBox.addView(row, LinearLayout.LayoutParams(-1, dp(34)).apply { bottomMargin = dp(3) })
         }
     }
 
