@@ -127,15 +127,18 @@ class MainActivity : Activity() {
         workArea.addView(horizontal, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(5) })
         val pager = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(5), 0, dp(2)) }
         val pageLabel = text("Товар 1 из 2", 12, true, muted).apply { gravity = Gravity.CENTER }
-        val previous = actionButton("← НАЗАД", false) { horizontal.smoothScrollTo((horizontal.scrollX - horizontal.width).coerceAtLeast(0), 0) }
-        val next = actionButton("ВПЕРЁД →", false) { horizontal.smoothScrollTo(horizontal.scrollX + horizontal.width, 0) }
+        val pageStep = dp((resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 58)
+        val previous = actionButton("← НАЗАД", false) { horizontal.smoothScrollTo((horizontal.scrollX - pageStep).coerceAtLeast(0), 0) }
+        val next = actionButton("ВПЕРЁД →", false) { horizontal.smoothScrollTo(horizontal.scrollX + pageStep, 0) }
         pager.addView(previous, LinearLayout.LayoutParams(0, dp(38), 1f).apply { rightMargin = dp(5) })
         pager.addView(pageLabel, LinearLayout.LayoutParams(0, dp(38), 0.8f))
         pager.addView(next, LinearLayout.LayoutParams(0, dp(38), 1f).apply { leftMargin = dp(5) })
         workArea.addView(pager)
         horizontal.setOnScrollChangeListener { _, scrollX, _, _, _ ->
-            val page = if (horizontal.width == 0) 0 else (scrollX / horizontal.width).coerceIn(0, products.size - 1)
-            pageLabel.text = "Товар ${page + 1} из ${products.size}"
+            if (products.isNotEmpty()) {
+                val page = (scrollX / pageStep.coerceAtLeast(1)).coerceIn(0, products.size - 1)
+                pageLabel.text = "Товар ${page + 1} из ${products.size}"
+            }
         }
 
         val saved = loadProducts()
@@ -481,7 +484,7 @@ class MainActivity : Activity() {
             setSelection(themeIndex)
         }
         layout.addView(theme, match())
-        val mode = actionButton(if (darkTheme) "ВКЛЮЧЕНА ТЁМНАЯ ТЕМА" else "ВКЛЮЧЕНА СВЕТЛАЯ ТЕМА", false) { darkTheme = !darkTheme; prefs.edit().putBoolean("dark_theme", darkTheme).apply(); applyThemeColors(); showSettings() }
+        val mode = actionButton(if (darkTheme) "ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ" else "СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ", false) { darkTheme = !darkTheme; prefs.edit().putBoolean("dark_theme", darkTheme).apply(); applyThemeColors() }
         layout.addView(mode, match())
         AlertDialog.Builder(this).setTitle("Настройки").setView(layout).setPositiveButton("ПРИМЕНИТЬ") { _, _ ->
             languageIndex = language.selectedItemPosition
