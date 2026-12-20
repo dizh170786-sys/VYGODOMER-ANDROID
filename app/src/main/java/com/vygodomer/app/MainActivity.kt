@@ -178,15 +178,18 @@ class MainActivity : Activity() {
         if (!container.isAttachedToWindow) return
         val visible = Rect()
         container.getWindowVisibleDisplayFrame(visible)
-        val fullHeight = container.rootView.height
-        val keyboardHeight = fullHeight - visible.bottom
+        val rootLocation = IntArray(2)
+        container.rootView.getLocationOnScreen(rootLocation)
+        val rootBottom = rootLocation[1] + container.rootView.height
+        val keyboardHeight = rootBottom - visible.bottom
         val keyboardVisible = keyboardHeight > dp(140)
         val cards = keyboardShiftCards
         val firstCard = products.firstOrNull()?.card
         val shift = if (keyboardVisible && currentTab == 0 && cards != null && firstCard != null) {
             val cardLocation = IntArray(2)
             firstCard.getLocationOnScreen(cardLocation)
-            val cardBottom = cardLocation[1] + firstCard.height
+            // Add back the previous translation to measure the card's natural position.
+            val cardBottom = cardLocation[1] + firstCard.height + keyboardShiftApplied
             (cardBottom - visible.bottom).coerceAtLeast(0).toFloat()
         } else 0f
 
