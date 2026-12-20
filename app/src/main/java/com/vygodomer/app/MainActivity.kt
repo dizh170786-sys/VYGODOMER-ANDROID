@@ -79,8 +79,8 @@ class MainActivity : Activity() {
         root.addView(heading)
         root.addView(text(tr("Умный расчёт — максимум выгоды"), 11, false, muted))
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(7), 0, dp(5)) }
-        tabs.addView(tabButton("СРАВНЕНИЕ", 0), LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(4) })
-        tabs.addView(tabButton("СКИДКА", 1), LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(4) })
+        tabs.addView(tabButton(tr("СРАВНЕНИЕ"), 0), LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(4) })
+        tabs.addView(tabButton(tr("СКИДКА"), 1), LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(4) })
         root.addView(tabs)
 
         resultBox = LinearLayout(this).apply {
@@ -89,7 +89,7 @@ class MainActivity : Activity() {
             background = rounded(panel, panel2, 14)
         }
         val stored = prefs.getString(if (currentTab == 0) "last_result" else "last_discount_result", "") ?: ""
-        resultBox.addView(text(stored.ifBlank { "Результат появится здесь после расчёта." }, 14, true, if (stored.isBlank()) muted else green))
+        resultBox.addView(text(stored.ifBlank { tr("Результат появится здесь после расчёта.") }, 14, true, if (stored.isBlank()) muted else green))
         root.addView(resultBox, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) })
 
         historyPanel = LinearLayout(this).apply {
@@ -109,7 +109,7 @@ class MainActivity : Activity() {
     }
 
     private fun buildComparison() {
-        workArea.addView(text("ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ", 10, true, muted))
+        workArea.addView(text(tr("ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ"), 10, true, muted))
         unitSpinner = Spinner(this).apply {
             adapter = themedAdapter(localizedUnits())
             setSelection(prefs.getInt("unit", 0).coerceIn(units.indices))
@@ -153,14 +153,14 @@ class MainActivity : Activity() {
     }
 
     private fun buildDiscount() {
-        workArea.addView(text("РАСЧЁТ СКИДКИ", 12, true, muted))
+        workArea.addView(text(tr("РАСЧЁТ СКИДКИ"), 12, true, muted))
         val savedPrice = prefs.getString("discount_price", "") ?: ""
         val savedPercent = prefs.getString("discount_percent", "") ?: ""
-        discountPrice = field("Цена до скидки", true).apply { setText(savedPrice) }
-        discountPercent = field("Скидка в процентах", true).apply { setText(savedPercent) }
+        discountPrice = field(tr("Цена до скидки"), true).apply { setText(savedPrice) }
+        discountPercent = field(tr("Скидка в процентах"), true).apply { setText(savedPercent) }
         workArea.addView(discountPrice, match().apply { topMargin = dp(10) })
         workArea.addView(discountPercent, match().apply { topMargin = dp(8) })
-        workArea.addView(text("Итог, экономия и процент будут показаны в верхней карточке.", 12, false, muted))
+        workArea.addView(text(tr("Итог, экономия и процент будут показаны в верхней карточке."), 12, false, muted))
         workArea.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
     }
 
@@ -177,7 +177,7 @@ class MainActivity : Activity() {
             text = "×"; isAllCaps = false; textSize = 20f; setTextColor(white)
             background = rounded(panel2, panel2, 9)
             setOnClickListener {
-                if (products.size <= 2) { toast("Для сравнения нужно минимум два товара."); return@setOnClickListener }
+                if (products.size <= 2) { toast(tr("Для сравнения нужно минимум два товара.")); return@setOnClickListener }
                 products.removeAll { it.card === card }
                 productStrip.removeView(card)
                 renumberProducts()
@@ -186,13 +186,13 @@ class MainActivity : Activity() {
         }
         header.addView(remove, LinearLayout.LayoutParams(dp(36), dp(32)))
         card.addView(header)
-        val name = field("Название товара", false).apply { setText(label) }
-        val price = field("Цена", true).apply { setText(priceValue) }
-        val amount = field("Количество", true).apply { setText(amountValue) }
+        val name = field(tr("Название товара"), false).apply { setText(label) }
+        val price = field(tr("Цена"), true).apply { setText(priceValue) }
+        val amount = field(tr("Количество"), true).apply { setText(amountValue) }
         card.addView(name, match().apply { topMargin = dp(7) })
-        card.addView(text("ЦЕНА", 9, true, muted))
+        card.addView(text(tr("ЦЕНА"), 9, true, muted))
         card.addView(price, match())
-        card.addView(text("КОЛИЧЕСТВО", 9, true, muted))
+        card.addView(text(tr("КОЛИЧЕСТВО"), 9, true, muted))
         card.addView(amount, match())
         val p = Product(name, price, amount, card)
         products.add(p)
@@ -233,7 +233,7 @@ class MainActivity : Activity() {
     }
 
     private fun compareProducts() {
-        if (products.size < 2) { toast("Добавь минимум два товара."); return }
+        if (products.size < 2) { toast(tr("Добавь минимум два товара.")); return }
         val values = mutableListOf<Pair<String, Double>>()
         products.forEachIndexed { i, p ->
             val price = number(p.price); val amount = number(p.amount)
@@ -264,7 +264,7 @@ class MainActivity : Activity() {
 
     private fun calculateDiscount() {
         val price = number(discountPrice); val percent = number(discountPercent)
-        if (price == null || percent == null || price < 0 || percent < 0 || percent > 100) { toast("Проверь цену и скидку от 0 до 100%."); return }
+        if (price == null || percent == null || price < 0 || percent < 0 || percent > 100) { toast(tr("Проверь цену и скидку от 0 до 100%.")); return }
         val saving = price * percent / 100.0
         resultPlain = "ЦЕНА ДО СКИДКИ: ${money(price)}\nСКИДКА: ${money(percent)}%\nЭКОНОМИЯ: ${money(saving)}\nК ОПЛАТЕ: ${money(price - saving)}"
         prefs.edit().putString("last_discount_result", resultPlain).apply()
@@ -275,7 +275,7 @@ class MainActivity : Activity() {
 
     private fun renderDiscountResult(price: Double, percent: Double, saving: Double) {
         resultBox.removeAllViews()
-        resultBox.addView(text("ИТОГО К ОПЛАТЕ", 11, true, muted))
+        resultBox.addView(text(tr("ИТОГО К ОПЛАТЕ"), 11, true, muted))
         resultBox.addView(text(money(price - saving), 27, true, green))
         resultBox.addView(text("Экономия ${money(saving)}  ·  скидка ${money(percent)}%", 12, true, white))
     }
@@ -299,7 +299,7 @@ class MainActivity : Activity() {
         arr.put(item)
         while (arr.length() > 100) arr.remove(0)
         prefs.edit().putString("saved_results", arr.toString()).apply()
-        toast("Расчёт автоматически добавлен в историю.")
+        toast(tr("Расчёт автоматически добавлен в историю."))
     }
 
     private fun toggleHistory() {
@@ -311,8 +311,8 @@ class MainActivity : Activity() {
     private fun populateHistory() {
         historyPanel.removeAllViews()
         val title = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        title.addView(text("ИСТОРИЯ · ИЗБРАННОЕ СВЕРХУ", 11, true, green), LinearLayout.LayoutParams(0, dp(25), 1f))
-        title.addView(text("Нажми — открыть · удерживай — комментарий", 9, false, muted))
+        title.addView(text(tr("ИСТОРИЯ · ИЗБРАННОЕ СВЕРХУ"), 11, true, green), LinearLayout.LayoutParams(0, dp(25), 1f))
+        title.addView(text(tr("Нажми — открыть · удерживай — комментарий"), 9, false, muted))
         historyPanel.addView(title)
         val scroll = ScrollView(this)
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -321,7 +321,7 @@ class MainActivity : Activity() {
         val arr = JSONArray(prefs.getString("saved_results", "[]"))
         val entries = (0 until arr.length()).map { arr.getJSONObject(it) }
             .sortedWith(compareByDescending<JSONObject> { it.optBoolean("pinned") }.thenByDescending { it.optLong("time") })
-        if (entries.isEmpty()) list.addView(text("История пока пуста.", 12, false, muted))
+        if (entries.isEmpty()) list.addView(text(tr("История пока пуста."), 12, false, muted))
         entries.forEach { obj ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(5), dp(3), dp(5), dp(3)); background = rounded(panel2, panel2, 8) }
             val label = obj.optString("result").lineSequence().firstOrNull().orEmpty()
@@ -393,7 +393,7 @@ class MainActivity : Activity() {
             if (price != null && percent != null) renderDiscountResult(price, percent, price * percent / 100.0) else renderPlain(resultPlain)
         }
         persistProducts()
-        toast("Расчёт восстановлен. Можно изменить данные и рассчитать заново.")
+        toast(tr("Расчёт восстановлен. Можно изменить данные и рассчитать заново."))
         if (historyOpen) populateHistory()
     }
 
@@ -404,7 +404,7 @@ class MainActivity : Activity() {
         resultPlain = ""
         prefs.edit().putString("last_result", "").apply()
         resultBox.removeAllViews()
-        resultBox.addView(text("Результат появится здесь после расчёта.", 13, false, muted))
+        resultBox.addView(text(tr("Результат появится здесь после расчёта."), 13, false, muted))
         persistProducts()
     }
 
@@ -549,8 +549,20 @@ class MainActivity : Activity() {
         val it = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCOLATORE PRODOTTI", "Умный расчёт — максимум выгоды" to "Calcolo intelligente — massimo risparmio", "РАССЧИТАТЬ" to "CALCOLA", "ЖУРНАЛ" to "CRONOLOGIA", "ДОБАВИТЬ ТОВАР" to "AGGIUNGI PRODOTTO", "ЯЗЫК ПРИЛОЖЕНИЯ" to "LINGUA APP", "НАСТРОЙКИ" to "IMPOSTAZIONI", "ПРИМЕНИТЬ" to "APPLICA", "ЗАКРЫТЬ" to "CHIUDI", "СОХРАНИТЬ ПОЛЯ" to "SALVA CAMPI")
         val pt = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCULADORA DE PRODUTOS", "Умный расчёт — максимум выгоды" to "Cálculo inteligente — máxima economia", "РАССЧИТАТЬ" to "CALCULAR", "ЖУРНАЛ" to "HISTÓRICO", "ДОБАВИТЬ ТОВАР" to "ADICIONAR PRODUTO", "ЯЗЫК ПРИЛОЖЕНИЯ" to "IDIOMA DA APP", "НАСТРОЙКИ" to "DEFINIÇÕES", "ПРИМЕНИТЬ" to "APLICAR", "ЗАКРЫТЬ" to "FECHAR", "СОХРАНИТЬ ПОЛЯ" to "GUARDAR CAMPOS")
         val ro = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCULATOR PRODUSE", "Умный расчёт — максимум выгоды" to "Calcul inteligent — economie maximă", "РАССЧИТАТЬ" to "CALCULEAZĂ", "ЖУРНАЛ" to "ISTORIC", "ДОБАВИТЬ ТОВАР" to "ADAUGĂ PRODUS", "ЯЗЫК ПРИЛОЖЕНИЯ" to "LIMBA APLICAȚIEI", "НАСТРОЙКИ" to "SETĂRI", "ПРИМЕНИТЬ" to "APLICĂ", "ЗАКРЫТЬ" to "ÎNCHIDE", "СОХРАНИТЬ ПОЛЯ" to "SALVEAZĂ CÂMPURILE")
+        val common = arrayOf(
+            mapOf("СРАВНЕНИЕ" to "ПОРІВНЯННЯ", "СКИДКА" to "ЗНИЖКА", "Результат появится здесь после расчёта." to "Результат з’явиться тут після розрахунку.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "ОДИНИЦЯ ВИМІРУ ДЛЯ ВСІХ ТОВАРІВ", "РАСЧЁТ СКИДКИ" to "РОЗРАХУНОК ЗНИЖКИ", "Цена до скидки" to "Ціна до знижки", "Скидка в процентах" to "Знижка у відсотках", "Название товара" to "Назва товару", "Цена" to "Ціна", "Количество" to "Кількість", "ЦЕНА" to "ЦІНА", "КОЛИЧЕСТВО" to "КІЛЬКІСТЬ", "ИТОГО К ОПЛАТЕ" to "РАЗОМ ДО СПЛАТИ", "История пока пуста." to "Історія поки порожня.", "СОХРАНИТЬ" to "ЗБЕРЕГТИ", "ОТМЕНА" to "СКАСУВАТИ"),
+            emptyMap(),
+            mapOf("СРАВНЕНИЕ" to "COMPARISON", "СКИДКА" to "DISCOUNT", "Результат появится здесь после расчёта." to "The result will appear here after calculation.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "UNIT FOR ALL PRODUCTS", "РАСЧЁТ СКИДКИ" to "DISCOUNT CALCULATION", "Цена до скидки" to "Price before discount", "Скидка в процентах" to "Discount percentage", "Название товара" to "Product name", "Цена" to "Price", "Количество" to "Quantity", "ЦЕНА" to "PRICE", "КОЛИЧЕСТВО" to "QUANTITY", "ИТОГО К ОПЛАТЕ" to "TOTAL TO PAY", "История пока пуста." to "History is empty.", "СОХРАНИТЬ" to "SAVE", "ОТМЕНА" to "CANCEL"),
+            mapOf("СРАВНЕНИЕ" to "PORÓWNANIE", "СКИДКА" to "RABAT", "Результат появится здесь после расчёта." to "Wynik pojawi się po obliczeniu.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "JEDNOSTKA DLA WSZYSTKICH PRODUKTÓW", "РАСЧЁТ СКИДКИ" to "OBLICZANIE RABATU", "Цена до скидки" to "Cena przed rabatem", "Скидка в процентах" to "Rabat procentowy", "Название товара" to "Nazwa produktu", "Цена" to "Cena", "Количество" to "Ilość", "ЦЕНА" to "CENA", "КОЛИЧЕСТВО" to "ILOŚĆ", "ИТОГО К ОПЛАТЕ" to "DO ZAPŁATY", "История пока пуста." to "Historia jest pusta.", "СОХРАНИТЬ" to "ZAPISZ", "ОТМЕНА" to "ANULUJ"),
+            mapOf("СРАВНЕНИЕ" to "VERGLEICH", "СКИДКА" to "RABATT", "Результат появится здесь после расчёта." to "Das Ergebnis erscheint nach der Berechnung.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "EINHEIT FÜR ALLE PRODUKTE", "РАСЧЁТ СКИДКИ" to "RABATT BERECHNEN", "Цена до скидки" to "Preis vor Rabatt", "Скидка в процентах" to "Rabatt in Prozent", "Название товара" to "Produktname", "Цена" to "Preis", "Количество" to "Menge", "ЦЕНА" to "PREIS", "КОЛИЧЕСТВО" to "MENGE", "ИТОГО К ОПЛАТЕ" to "ZU ZAHLEN", "История пока пуста." to "Der Verlauf ist leer.", "СОХРАНИТЬ" to "SPEICHERN", "ОТМЕНА" to "ABBRECHEN"),
+            mapOf("СРАВНЕНИЕ" to "COMPARAISON", "СКИДКА" to "REMISE", "Результат появится здесь после расчёта." to "Le résultat apparaîtra après le calcul.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "UNITÉ POUR TOUS LES PRODUITS", "РАСЧЁТ СКИДКИ" to "CALCUL DE REMISE", "Цена до скидки" to "Prix avant remise", "Скидка в процентах" to "Remise en pourcentage", "Название товара" to "Nom du produit", "Цена" to "Prix", "Количество" to "Quantité", "ЦЕНА" to "PRIX", "КОЛИЧЕСТВО" to "QUANTITÉ", "ИТОГО К ОПЛАТЕ" to "TOTAL À PAYER", "История пока пуста." to "L’historique est vide.", "СОХРАНИТЬ" to "ENREGISTRER", "ОТМЕНА" to "ANNULER"),
+            mapOf("СРАВНЕНИЕ" to "COMPARACIÓN", "СКИДКА" to "DESCUENTO", "Результат появится здесь после расчёта." to "El resultado aparecerá tras calcular.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "UNIDAD PARA TODOS LOS PRODUCTOS", "РАСЧЁТ СКИДКИ" to "CÁLCULO DEL DESCUENTO", "Цена до скидки" to "Precio antes del descuento", "Скидка в процентах" to "Descuento porcentual", "Название товара" to "Nombre del producto", "Цена" to "Precio", "Количество" to "Cantidad", "ЦЕНА" to "PRECIO", "КОЛИЧЕСТВО" to "CANTIDAD", "ИТОГО К ОПЛАТЕ" to "TOTAL A PAGAR", "История пока пуста." to "El historial está vacío.", "СОХРАНИТЬ" to "GUARDAR", "ОТМЕНА" to "CANCELAR"),
+            mapOf("СРАВНЕНИЕ" to "CONFRONTO", "СКИДКА" to "SCONTO", "Результат появится здесь после расчёта." to "Il risultato apparirà dopo il calcolo.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "UNITÀ PER TUTTI I PRODOTTI", "РАСЧЁТ СКИДКИ" to "CALCOLO DELLO SCONTO", "Цена до скидки" to "Prezzo prima dello sconto", "Скидка в процентах" to "Sconto percentuale", "Название товара" to "Nome prodotto", "Цена" to "Prezzo", "Количество" to "Quantità", "ЦЕНА" to "PREZZO", "КОЛИЧЕСТВО" to "QUANTITÀ", "ИТОГО К ОПЛАТЕ" to "TOTALE DA PAGARE", "История пока пуста." to "La cronologia è vuota.", "СОХРАНИТЬ" to "SALVA", "ОТМЕНА" to "ANNULLA"),
+            mapOf("СРАВНЕНИЕ" to "COMPARAÇÃO", "СКИДКА" to "DESCONTO", "Результат появится здесь после расчёта." to "O resultado aparecerá após o cálculo.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "UNIDADE PARA TODOS OS PRODUTOS", "РАСЧЁТ СКИДКИ" to "CÁLCULO DO DESCONTO", "Цена до скидки" to "Preço antes do desconto", "Скидка в процентах" to "Desconto percentual", "Название товара" to "Nome do produto", "Цена" to "Preço", "Количество" to "Quantidade", "ЦЕНА" to "PREÇO", "КОЛИЧЕСТВО" to "QUANTIDADE", "ИТОГО К ОПЛАТЕ" to "TOTAL A PAGAR", "История пока пуста." to "O histórico está vazio.", "СОХРАНИТЬ" to "GUARDAR", "ОТМЕНА" to "CANCELAR"),
+            mapOf("СРАВНЕНИЕ" to "COMPARAȚIE", "СКИДКА" to "REDUCERE", "Результат появится здесь после расчёта." to "Rezultatul va apărea după calcul.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "UNITATE PENTRU TOATE PRODUSELE", "РАСЧЁТ СКИДКИ" to "CALCULUL REDUCERII", "Цена до скидки" to "Preț înainte de reducere", "Скидка в процентах" to "Reducere procentuală", "Название товара" to "Numele produsului", "Цена" to "Preț", "Количество" to "Cantitate", "ЦЕНА" to "PREȚ", "КОЛИЧЕСТВО" to "CANTITATE", "ИТОГО К ОПЛАТЕ" to "TOTAL DE PLATĂ", "История пока пуста." to "Istoricul este gol.", "СОХРАНИТЬ" to "SALVEAZĂ", "ОТМЕНА" to "ANULEAZĂ")
+        )
         val maps = arrayOf(uk, emptyMap(), en, pl, de, fr, es, it, pt, ro)
-        return maps.getOrNull(languageIndex)?.get(value) ?: value
+        return common.getOrNull(languageIndex)?.get(value) ?: maps.getOrNull(languageIndex)?.get(value) ?: value
     }
 
     private fun rounded(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
