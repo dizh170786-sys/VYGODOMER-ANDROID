@@ -295,14 +295,13 @@ class MainActivity : Activity() {
         calculate.textSize = 18f
         actionRow.addView(calculate, LinearLayout.LayoutParams(0, dp(62), 2f).apply { rightMargin = dp(5) })
         if (currentTab == 0) {
-            // Очистка занимает примерно половину ширины кнопки расчёта.
-            actionRow.addView(actionButton("↺  " + tr("ОЧИСТИТЬ"), false) { clearComparison() }, LinearLayout.LayoutParams(0, dp(62), 1f).apply { leftMargin = dp(5) })
+            actionRow.addView(actionButton("+  " + tr("ДОБАВИТЬ ТОВАР"), false) { addProduct(tr("ТОВАР") + " " + (products.size + 1), "", ""); horizontalCards.post { horizontalCards.fullScroll(View.FOCUS_RIGHT) }; persistProducts() }, LinearLayout.LayoutParams(0, dp(62), 1f).apply { leftMargin = dp(5) })
         }
         bar.addView(actionRow, LinearLayout.LayoutParams(-1, dp(62)).apply { leftMargin = dp(8); rightMargin = dp(8); bottomMargin = dp(4) })
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         historyButton = actionButton("▤  " + tr("ЖУРНАЛ"), false) { toggleHistory() }
         row.addView(historyButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
-        if (currentTab == 0) row.addView(actionButton("+  " + tr("ДОБАВИТЬ ТОВАР"), false) { addProduct(tr("ТОВАР") + " " + (products.size + 1), "", ""); horizontalCards.post { horizontalCards.fullScroll(View.FOCUS_RIGHT) }; persistProducts() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
+        if (currentTab == 0) row.addView(actionButton("↺  " + tr("ОЧИСТИТЬ"), false) { clearComparison() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
         else row.addView(actionButton(tr("СОХРАНИТЬ ПОЛЯ"), false) { persistDiscount(); toast(tr("Введённые значения сохранены.")) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
         bar.addView(row); root.addView(bar)
     }
@@ -706,7 +705,7 @@ class MainActivity : Activity() {
         textSize = 15f
         setSingleLine(true)
         inputType = if (numeric) InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-        setTextColor(if (numeric) green else white)
+        setTextColor(if (numeric) { if (darkTheme) Color.rgb(130, 245, 180) else Color.rgb(18, 105, 67) } else white)
         setHintTextColor(muted)
         setPadding(dp(10), dp(7), dp(10), dp(7))
         background = rounded(if (darkTheme) Color.rgb(27, 41, 56) else Color.rgb(255, 255, 255), if (darkTheme) Color.rgb(67, 87, 105) else Color.rgb(190, 202, 211), 10)
