@@ -35,6 +35,8 @@ class MainActivity : Activity() {
     private var resultPlain = ""
     private val prefs by lazy { getSharedPreferences("vygodomer_history", Context.MODE_PRIVATE) }
     private var darkTheme = true
+    private var themeIndex = 0
+    private var languageIndex = 1
     private var bg = Color.rgb(22, 34, 48)
     private var panel = Color.rgb(34, 49, 65)
     private var panel2 = Color.rgb(43, 60, 77)
@@ -49,6 +51,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         currentTab = savedInstanceState?.getInt("tab") ?: 0
         darkTheme = prefs.getBoolean("dark_theme", true)
+        themeIndex = prefs.getInt("theme_index", 0).coerceIn(0, 5)
+        languageIndex = prefs.getInt("language_index", 1).coerceIn(0, 9)
         applyThemeColors()
         resultPlain = prefs.getString(if (currentTab == 0) "last_result" else "last_discount_result", "") ?: ""
         buildScreen()
@@ -67,8 +71,8 @@ class MainActivity : Activity() {
             setBackgroundColor(bg)
         }
         val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        heading.addView(text("ВЫГОДОМЕР", 22, true, white), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        heading.addView(actionButton(if (darkTheme) "☀ СВЕТЛАЯ" else "☾ ТЁМНАЯ", false) { switchTheme() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)))
+        heading.addView(text("КАЛЬКУЛЯТОР ТОВАРОВ", 19, true, white), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        heading.addView(actionButton("⚙", false) { showSettings() }, LinearLayout.LayoutParams(dp(42), dp(38)))
         root.addView(heading)
         root.addView(text("Сравнивай цены. Находи настоящую выгоду.", 11, false, muted))
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(7), 0, dp(5)) }
@@ -445,6 +449,35 @@ class MainActivity : Activity() {
         setPadding(0, dp(2), 0, dp(2))
     }
 
+
+    private fun showSettings() {
+        val languages = arrayOf("Українська", "Русский", "English", "Polski", "Deutsch", "Français", "Español", "Italiano", "Português", "Română")
+        val flags = arrayOf("🇺🇦", "🇷🇺", "🇬🇧", "🇵🇱", "🇩🇪", "🇫🇷", "🇪🇸", "🇮🇹", "🇵🇹", "🇷🇴")
+        val themes = arrayOf("Изумрудная", "Светлая", "Бордовая", "Красная", "Синяя", "Голубая")
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(4)) }
+        layout.addView(text("ЯЗЫК ПРИЛОЖЕНИЯ", 11, true, muted))
+        val language = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, languages.indices.map { flags[it] + "  " + languages[it] })
+            setSelection(languageIndex)
+        }
+        layout.addView(language, match())
+        layout.addView(text("ЦВЕТОВАЯ СХЕМА", 11, true, muted))
+        val theme = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, themes)
+            setSelection(themeIndex)
+        }
+        layout.addView(theme, match())
+        val mode = actionButton(if (darkTheme) "ВКЛЮЧЕНА ТЁМНАЯ ТЕМА" else "ВКЛЮЧЕНА СВЕТЛАЯ ТЕМА", false) { darkTheme = !darkTheme; prefs.edit().putBoolean("dark_theme", darkTheme).apply(); applyThemeColors(); showSettings() }
+        layout.addView(mode, match())
+        AlertDialog.Builder(this).setTitle("Настройки").setView(layout).setPositiveButton("ПРИМЕНИТЬ") { _, _ ->
+            languageIndex = language.selectedItemPosition
+            themeIndex = theme.selectedItemPosition
+            prefs.edit().putInt("language_index", languageIndex).putInt("theme_index", themeIndex).putBoolean("dark_theme", darkTheme).apply()
+            applyThemeColors()
+            buildScreen()
+        }.setNegativeButton("ЗАКРЫТЬ", null).show()
+    }
+
     private fun switchTheme() {
         if (currentTab == 0) persistProducts() else if (::discountPrice.isInitialized) persistDiscount()
         darkTheme = !darkTheme
@@ -453,15 +486,24 @@ class MainActivity : Activity() {
         buildScreen()
     }
 
+
     private fun applyThemeColors() {
+        val accents = arrayOf(
+            intArrayOf(Color.rgb(67,220,142), Color.rgb(20,145,88)),
+            intArrayOf(Color.rgb(50,150,100), Color.rgb(20,125,75)),
+            intArrayOf(Color.rgb(221,130,160), Color.rgb(150,45,85)),
+            intArrayOf(Color.rgb(255,125,125), Color.rgb(190,45,55)),
+            intArrayOf(Color.rgb(110,170,245), Color.rgb(40,105,190)),
+            intArrayOf(Color.rgb(90,205,225), Color.rgb(25,145,175))
+        )
         if (darkTheme) {
-            bg = Color.rgb(22, 34, 48); panel = Color.rgb(34, 49, 65); panel2 = Color.rgb(43, 60, 77)
-            white = Color.rgb(235, 243, 248); muted = Color.rgb(157, 176, 190); green = Color.rgb(67, 220, 142)
-            greenSoft = Color.rgb(37, 91, 72); blue = Color.rgb(72, 143, 205)
+            bg = Color.rgb(22,34,48); panel = Color.rgb(34,49,65); panel2 = Color.rgb(43,60,77)
+            white = Color.rgb(235,243,248); muted = Color.rgb(157,176,190)
+            green = accents[themeIndex][0]; greenSoft = Color.rgb(37,91,72); blue = Color.rgb(72,143,205)
         } else {
-            bg = Color.rgb(239, 245, 248); panel = Color.rgb(255, 255, 255); panel2 = Color.rgb(225, 235, 241)
-            white = Color.rgb(35, 51, 64); muted = Color.rgb(102, 120, 133); green = Color.rgb(20, 145, 88)
-            greenSoft = Color.rgb(208, 239, 222); blue = Color.rgb(48, 119, 174)
+            bg = Color.rgb(245,247,249); panel = Color.WHITE; panel2 = Color.rgb(228,235,240)
+            white = Color.rgb(35,51,64); muted = Color.rgb(102,120,133)
+            green = accents[themeIndex][1]; greenSoft = Color.rgb(220,239,228); blue = Color.rgb(48,119,174)
         }
     }
 
