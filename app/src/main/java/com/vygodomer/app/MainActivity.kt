@@ -207,14 +207,14 @@ class MainActivity : Activity() {
         unitRowView = unitRow
         unitRow.addView(text(tr("ЕДИНИЦА ИЗМЕРЕНИЯ"), 11, true, muted), LinearLayout.LayoutParams(0, dp(42), 1f))
         unitSpinner = Spinner(this).apply {
-            adapter = themedAdapter(localizedUnits()); setPopupBackgroundDrawable(rounded(panel, panel2, 10))
+            adapter = themedAdapter(localizedUnits(), compact = true); setPopupBackgroundDrawable(rounded(panel, panel2, 10))
             setSelection(prefs.getInt("unit", 0).coerceIn(units.indices))
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) { prefs.edit().putInt("unit", position).apply() }
             }
         }
-        unitRow.addView(unitSpinner, LinearLayout.LayoutParams(0, dp(44), 0.425f)); workArea.addView(unitRow, match())
+        unitRow.addView(unitSpinner, LinearLayout.LayoutParams(0, dp(22), 0.425f)); workArea.addView(unitRow, match())
         allProductsMode = false
         productStrip = LinearLayout(this).apply { orientation = if (allProductsMode) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
         horizontalCards = HorizontalScrollView(this).apply { isFillViewport = false; isHorizontalScrollBarEnabled = true }
@@ -873,10 +873,10 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun themedAdapter(values: Array<String>): ArrayAdapter<String> = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, values) {
+    private fun themedAdapter(values: Array<String>, compact: Boolean = false): ArrayAdapter<String> = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, values) {
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val v = super.getView(position, convertView, parent) as TextView
-            v.setTextColor(white); v.textSize = 15f; v.minHeight = dp(44); v.setPadding(dp(12), dp(10), dp(12), dp(10)); v.background = rounded(panel2, panel2, 9)
+            v.setTextColor(white); v.textSize = if (compact) 12f else 15f; v.minHeight = dp(if (compact) 22 else 44); v.setPadding(dp( if (compact) 7 else 12), dp(if (compact) 1 else 10), dp(if (compact) 7 else 12), dp(if (compact) 1 else 10)); v.background = rounded(panel2, panel2, 9)
             return v
         }
         override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
