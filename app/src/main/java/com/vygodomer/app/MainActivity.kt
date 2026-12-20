@@ -39,6 +39,9 @@ class MainActivity : Activity() {
     private lateinit var workArea: LinearLayout
     private lateinit var productStrip: LinearLayout
     private lateinit var historyPanel: LinearLayout
+    private lateinit var bottomBar: LinearLayout
+    private lateinit var unitRowView: LinearLayout
+    private val productFieldScrolls = mutableListOf<ScrollView>()
     private lateinit var historyButton: Button
     private lateinit var unitSpinner: Spinner
     private lateinit var horizontalCards: HorizontalScrollView
@@ -142,10 +145,32 @@ class MainActivity : Activity() {
         root.addView(historyPanel, LinearLayout.LayoutParams(-1, dp(116)).apply { topMargin = dp(5) })
         buildBottomBar()
         setContentView(root)
+        root.viewTreeObserver.addOnGlobalLayoutListener {
+            val visible = Rect()
+            root.getWindowVisibleDisplayFrame(visible)
+            val keyboardVisible = root.rootView.height - visible.bottom > dp(180)
+            if (root.childCount >= 7) {
+                root.getChildAt(0).visibility = if (keyboardVisible) View.GONE else View.VISIBLE
+                root.getChildAt(1).visibility = if (keyboardVisible) View.GONE else View.VISIBLE
+                root.getChildAt(2).visibility = if (keyboardVisible) View.GONE else View.VISIBLE
+                resultBox.visibility = if (keyboardVisible) View.GONE else View.VISIBLE
+                historyPanel.visibility = if (keyboardVisible) View.GONE else if (historyOpen) View.VISIBLE else View.GONE
+                bottomBar.visibility = if (keyboardVisible) View.GONE else View.VISIBLE
+                unitRowView.visibility = if (keyboardVisible) View.GONE else View.VISIBLE
+            }
+            productFieldScrolls.forEach { scroll ->
+                val h = if (keyboardVisible) (visible.bottom - visible.top - dp(105)).coerceAtLeast(dp(95)) else dp(190)
+                if (scroll.layoutParams.height != h) {
+                    scroll.layoutParams.height = h
+                    scroll.requestLayout()
+                }
+            }
+        }
     }
 
     private fun buildComparison() {
         val unitRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        unitRowView = unitRow
         unitRow.addView(text(tr("ЕДИНИЦА ИЗМЕРЕНИЯ"), 11, true, muted), LinearLayout.LayoutParams(0, dp(42), 1f))
         unitSpinner = Spinner(this).apply {
             adapter = themedAdapter(localizedUnits()); setPopupBackgroundDrawable(rounded(panel, panel2, 10))
@@ -265,6 +290,7 @@ class MainActivity : Activity() {
         fields.addView(text(tr("КОЛИЧЕСТВО"), 10, true, muted).apply { setPadding(dp(2), dp(2), 0, dp(2)) })
         fields.addView(amount, match())
         fieldsScroll.addView(fields)
+        productFieldScrolls.add(fieldsScroll)
         card.addView(fieldsScroll, LinearLayout.LayoutParams(-1, dp(190)))
         val p = Product(name, price, amount, card)
         products.add(p)
@@ -290,6 +316,7 @@ class MainActivity : Activity() {
 
     private fun buildBottomBar() {
         val bar = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2), dp(5), dp(2), dp(2)); background = rounded(bg, bg, 0) }
+        bottomBar = bar
         val actionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val calculate = actionButton(tr("РАССЧИТАТЬ"), true) { if (currentTab == 0) compareProducts() else calculateDiscount() }
         calculate.textSize = 18f
@@ -425,42 +452,21 @@ class MainActivity : Activity() {
 
     private fun createBestChoiceChart(items: List<Pair<String, Double>>): View {
         val maxValue = items.maxOfOrNull { it.second }?.coerceAtLeast(0.000001) ?: 1.0
-        return object : View(this) {
-            private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-            private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = white
-                textSize = dp(10).toFloat()
-                textAlign = Paint.Align.CENTER
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            }
-            private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = muted
-                strokeWidth = dp(1).toFloat()
-            }
-            override fun onDraw(canvas: Canvas) {
-                super.onDraw(canvas)
-                val baseline = height - dp(34).toFloat()
-                val topLimit = dp(28).toFloat()
-                canvas.drawLine(dp(8).toFloat(), baseline, width - dp(8).toFloat(), baseline, linePaint)
-                val slot = width.toFloat() / items.size.coerceAtLeast(1)
-                val barWidth = (slot * 0.52f).coerceAtLeast(dp(18).toFloat())
-                items.forEachIndexed { index, item ->
-                    val center = slot * (index + 0.5f)
-                    val barHeight = ((baseline - topLimit) * (item.second / maxValue).toFloat()).coerceAtLeast(dp(5).toFloat())
-                    val rect = android.graphics.RectF(center - barWidth / 2f, baseline - barHeight, center + barWidth / 2f, baseline)
-                    barPaint.color = bestChoiceColor(index, items.size)
-                    canvas.drawRoundRect(rect, dp(5).toFloat(), dp(5).toFloat(), barPaint)
-                    textPaint.textSize = dp(9).toFloat()
-                    canvas.drawText(money(item.second), center, (baseline - barHeight - dp(6)).coerceAtLeast(dp(12).toFloat()), textPaint)
-                    val label = if (item.first.length > 10) item.first.take(9) + "…" else item.first
-                    textPaint.textSize = dp(9).toFloat()
-                    canvas.drawText(label, center, height - dp(12).toFloat(), textPaint)
-                }
-            }
-        }.apply {
-            setBackgroundColor(Color.TRANSPARENT)
-            contentDescription = tr("Столбчатый график сравнения цен товаров")
+        val chart = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM; setPadding(dp(4), dp(2), dp(4), dp(2)) }
+        items.forEachIndexed { index, item ->
+            val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+            column.addView(text(money(item.second), 9, true, white).apply { gravity = Gravity.CENTER; maxLines = 1 }, LinearLayout.LayoutParams(-1, dp(20)))
+            val area = android.widget.FrameLayout(this)
+            val heightPx = ((dp(94) * (item.second / maxValue)).toInt()).coerceAtLeast(dp(5))
+            val barColor = bestChoiceColor(index, items.size)
+            val bar = View(this).apply { background = rounded(barColor, barColor, 5) }
+            area.addView(bar, android.widget.FrameLayout.LayoutParams(dp(30), heightPx, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+            column.addView(area, LinearLayout.LayoutParams(-1, 0, 1f))
+            val label = if (item.first.length > 9) item.first.take(8) + "…" else item.first
+            column.addView(text(label, 9, true, muted).apply { gravity = Gravity.CENTER; maxLines = 1 }, LinearLayout.LayoutParams(-1, dp(22)))
+            chart.addView(column, LinearLayout.LayoutParams(dp(82), dp(150)).apply { leftMargin = dp(2); rightMargin = dp(2) })
         }
+        return chart
     }
 
     private fun saveBestChoiceChart() {
