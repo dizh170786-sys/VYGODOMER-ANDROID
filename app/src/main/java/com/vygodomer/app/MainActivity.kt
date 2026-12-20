@@ -297,12 +297,21 @@ class MainActivity : Activity() {
     // при запуске приложения и восстановлении записи из журнала.
     private fun renderComparison(sorted: List<Pair<String, Double>>) {
         if (sorted.isEmpty()) return
-        val unit = localizedUnits()[if (::unitSpinner.isInitialized) unitSpinner.selectedItemPosition.coerceIn(units.indices) else prefs.getInt("unit", 0).coerceIn(units.indices)].substringAfter("(").substringBefore(")")
+        val unitIndex = if (::unitSpinner.isInitialized) unitSpinner.selectedItemPosition.coerceIn(units.indices) else prefs.getInt("unit", 0).coerceIn(units.indices)
+        val unit = localizedUnits()[unitIndex].substringAfter("(").substringBefore(")")
         val min = sorted.first().second
         val max = sorted.last().second
         resultBox.removeAllViews()
         resultBox.addView(text(tr("ЛУЧШИЙ ВЫБОР") + " · ${sorted.first().first}", 15, true, green))
 
+        // Таблица имеет собственную прокрутку и не вытесняет карточки ввода
+        // при большом количестве товаров на небольшом экране.
+        val tableScroll = ScrollView(this).apply {
+            isFillViewport = false
+            isVerticalScrollBarEnabled = true
+        }
+        val table = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        tableScroll.addView(table)
         val tableHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -312,7 +321,7 @@ class MainActivity : Activity() {
         tableHeader.addView(text(tr("ТОВАР"), 9, true, muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
         tableHeader.addView(text(tr("ЦЕНА ЗА 1"), 9, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         tableHeader.addView(text(tr("ОЦЕНКА"), 9, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
-        resultBox.addView(tableHeader, match().apply { topMargin = dp(4) })
+        table.addView(tableHeader, match().apply { bottomMargin = dp(3) })
 
         sorted.forEachIndexed { index, item ->
             val ratio = if (max == min) 0.0 else (item.second - min) / (max - min)
@@ -332,8 +341,9 @@ class MainActivity : Activity() {
             row.addView(text(item.first, 11, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
             row.addView(text(money(item.second), 12, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             row.addView(text(mark, 13, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
-            resultBox.addView(row, match().apply { topMargin = dp(3) })
+            table.addView(row, match().apply { bottomMargin = dp(3) })
         }
+        resultBox.addView(tableScroll, LinearLayout.LayoutParams(-1, dp(92)).apply { topMargin = dp(4) })
         resultBox.addView(text(tr("Цена за 1") + " $unit · " + tr("разница") + ": ${money(max - min)}", 10, false, muted))
         resultPlain = tr("Самый выгодный") + ": ${sorted.first().first}\n" +
             sorted.joinToString("\n") { "${it.first}: ${money(it.second)} " + tr("за 1") + " $unit" } +
