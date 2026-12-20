@@ -98,7 +98,7 @@ class MainActivity : Activity() {
         val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         heading.background = rounded(Color.rgb(18, 105, 67), Color.rgb(18, 105, 67), 14)
         heading.setPadding(dp(10), dp(5), dp(6), dp(5))
-        heading.addView(text(tr("КАЛЬКУЛЯТОР ТОВАРОВ"), 17, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        heading.addView(text(tr("ВЫГОДОМЕР"), 17, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         heading.addView(actionButton("◐", false) { switchTheme() }, LinearLayout.LayoutParams(dp(42), dp(38)))
         heading.addView(actionButton("⚙", false) { showSettings() }, LinearLayout.LayoutParams(dp(42), dp(38)))
         root.addView(heading)
@@ -842,7 +842,7 @@ class MainActivity : Activity() {
             "ЭКОНОМИЯ" to "SAVINGS", "К ОПЛАТЕ" to "TOTAL", "Экономия" to "Savings",
             "скидка" to "discount", "Комментарий к этому расчёту" to "Comment on this calculation",
             "Заполни название, цену и количество товара" to "Enter product name, price and quantity for product",
-            "КАЛЬКУЛЯТОР ТОВАРОВ" to "PRODUCT CALCULATOR",
+            "ВЫГОДОМЕР" to "VYGODOMER",
             "Умный расчёт — максимум выгоды" to "Smart calculations — maximum value",
             "РАССЧИТАТЬ" to "CALCULATE", "ЖУРНАЛ" to "HISTORY", "ДОБАВИТЬ ТОВАР" to "ADD PRODUCT",
             "ЯЗЫК ПРИЛОЖЕНИЯ" to "APP LANGUAGE", "НАСТРОЙКИ" to "SETTINGS",
