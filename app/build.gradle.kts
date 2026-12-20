@@ -20,3 +20,5 @@ android {
         jvmTarget = "17"
     }
 }
+
+// Launcher branding is configured in AndroidManifest.xml and res/mipmap resources.
