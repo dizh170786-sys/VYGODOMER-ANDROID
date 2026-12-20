@@ -167,7 +167,7 @@ class MainActivity : Activity() {
         }
         keyboardShiftViews = listOf(heading, tagline, tabs, resultBox)
         keyboardShiftUnitRow = if (::unitRowView.isInitialized) unitRowView else null
-        keyboardShiftCards = if (::productStrip.isInitialized) productStrip else null
+        keyboardShiftCards = if (::horizontalCards.isInitialized) horizontalCards else null
         keyboardShiftApplied = 0f
         root.viewTreeObserver.addOnGlobalLayoutListener {
             updateKeyboardCardPosition(root)
