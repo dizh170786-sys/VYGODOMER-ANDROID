@@ -172,7 +172,7 @@ class MainActivity : Activity() {
         }
         val index = products.size + 1
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(text("ТОВАР $index", 12, true, green), LinearLayout.LayoutParams(0, dp(30), 1f))
+        header.addView(text(tr("ТОВАР") + " $index", 12, true, green), LinearLayout.LayoutParams(0, dp(30), 1f))
         val remove = Button(this).apply {
             text = "×"; isAllCaps = false; textSize = 20f; setTextColor(white)
             background = rounded(panel2, panel2, 9)
@@ -204,7 +204,7 @@ class MainActivity : Activity() {
     private fun renumberProducts() {
         products.forEachIndexed { index, p ->
             val header = p.card.getChildAt(0) as LinearLayout
-            (header.getChildAt(0) as TextView).text = "ТОВАР ${index + 1}"
+            (header.getChildAt(0) as TextView).text = tr("ТОВАР") + " ${index + 1}"
         }
     }
 
@@ -222,7 +222,7 @@ class MainActivity : Activity() {
         historyButton = actionButton(tr("ЖУРНАЛ"), false) { toggleHistory() }
         row.addView(historyButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
         if (currentTab == 0) row.addView(actionButton(tr("ДОБАВИТЬ ТОВАР"), false) {
-            addProduct("Товар ${products.size + 1}", "", "")
+            addProduct(tr("ТОВАР") + " ${products.size + 1}", "", "")
             val hs = workArea.getChildAt(2) as? HorizontalScrollView
             hs?.post { hs.fullScroll(View.FOCUS_RIGHT) }
             persistProducts()
@@ -238,7 +238,7 @@ class MainActivity : Activity() {
         products.forEachIndexed { i, p ->
             val price = number(p.price); val amount = number(p.amount)
             if (p.name.text.toString().isBlank() || price == null || amount == null || price <= 0 || amount <= 0) {
-                toast("Заполни название, цену и количество товара ${i + 1}."); return
+                toast(tr("Заполни название, цену и количество товара") + " ${i + 1}."); return
             }
             values.add(p.name.text.toString().trim() to (price / amount))
         }
@@ -246,7 +246,7 @@ class MainActivity : Activity() {
         val unit = units[unitSpinner.selectedItemPosition].substringAfter("(").substringBefore(")")
         val min = sorted.first().second; val max = sorted.last().second
         resultBox.removeAllViews()
-        resultBox.addView(text("ЛУЧШИЙ ВЫБОР · ${sorted.first().first}", 15, true, green))
+        resultBox.addView(text(tr("ЛУЧШИЙ ВЫБОР") + " · ${sorted.first().first}", 15, true, green))
         sorted.forEach { item ->
             val t = if (max == min) 0.0 else (item.second - min) / (max - min)
             val color = interpolate(Color.rgb(46, 112, 78), Color.rgb(112, 76, 83), t)
@@ -255,7 +255,7 @@ class MainActivity : Activity() {
             row.addView(text("${money(item.second)}", 14, true, green))
             resultBox.addView(row, match().apply { topMargin = dp(3) })
         }
-        resultBox.addView(text("Цена за 1 $unit · разница: ${money(max - min)}", 10, false, muted))
+        resultBox.addView(text(tr("Цена за 1") + " $unit · " + tr("разница") + ": ${money(max - min)}", 10, false, muted))
         resultPlain = "Самый выгодный: ${sorted.first().first}\n" + sorted.joinToString("\n") { "${it.first}: ${money(it.second)} за 1 $unit" } + "\nРазница: ${money(max - min)}"
         prefs.edit().putString("last_result", resultPlain).apply()
         persistProducts()
@@ -277,7 +277,7 @@ class MainActivity : Activity() {
         resultBox.removeAllViews()
         resultBox.addView(text(tr("ИТОГО К ОПЛАТЕ"), 11, true, muted))
         resultBox.addView(text(money(price - saving), 27, true, green))
-        resultBox.addView(text("Экономия ${money(saving)}  ·  скидка ${money(percent)}%", 12, true, white))
+        resultBox.addView(text(tr("Экономия") + " ${money(saving)}  ·  " + tr("скидка") + " ${money(percent)}%", 12, true, white))
     }
 
     private fun renderPlain(value: String) {
@@ -347,14 +347,14 @@ class MainActivity : Activity() {
         val input = EditText(this).apply {
             setText(obj.optString("comment"))
             setSingleLine(false)
-            hint = "Комментарий к этому расчёту"
+            hint = tr("Комментарий к этому расчёту")
         }
-        AlertDialog.Builder(this).setTitle("Комментарий к расчёту").setView(input)
+        AlertDialog.Builder(this).setTitle(tr("Комментарий к расчёту")).setView(input)
             .setPositiveButton("СОХРАНИТЬ") { _, _ ->
                 obj.put("comment", input.text.toString().trim())
                 writeHistoryArray(arr, obj)
                 populateHistory()
-            }.setNegativeButton("ОТМЕНА", null).show()
+            }.setNegativeButton(tr("ОТМЕНА"), null).show()
     }
 
     private fun writeHistoryArray(arr: JSONArray, changed: JSONObject) {
@@ -540,15 +540,15 @@ class MainActivity : Activity() {
     }.also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
 
     private fun tr(value: String): String {
-        val uk = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "КАЛЬКУЛЯТОР ТОВАРІВ", "Умный расчёт — максимум выгоды" to "Розумний розрахунок — максимум вигоди", "РАССЧИТАТЬ" to "РОЗРАХУВАТИ", "ЖУРНАЛ" to "ЖУРНАЛ", "ДОБАВИТЬ ТОВАР" to "ДОДАТИ ТОВАР", "ЯЗЫК ПРИЛОЖЕНИЯ" to "МОВА ЗАСТОСУНКУ", "НАСТРОЙКИ" to "НАЛАШТУВАННЯ", "ПРИМЕНИТЬ" to "ЗАСТОСУВАТИ", "ЗАКРЫТЬ" to "ЗАКРИТИ", "ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ" to "ТЕМНА ТЕМА · НАТИСНИ ДЛЯ СВІТЛОЇ", "СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ" to "СВІТЛА ТЕМА · НАТИСНИ ДЛЯ ТЕМНОЇ", "СОХРАНИТЬ ПОЛЯ" to "ЗБЕРЕГТИ ПОЛЯ", "Введённые значения сохранены." to "Введені значення збережено.")
-        val en = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "PRODUCT CALCULATOR", "Умный расчёт — максимум выгоды" to "Smart calculations — maximum value", "РАССЧИТАТЬ" to "CALCULATE", "ЖУРНАЛ" to "HISTORY", "ДОБАВИТЬ ТОВАР" to "ADD PRODUCT", "ЯЗЫК ПРИЛОЖЕНИЯ" to "APP LANGUAGE", "НАСТРОЙКИ" to "SETTINGS", "ПРИМЕНИТЬ" to "APPLY", "ЗАКРЫТЬ" to "CLOSE", "ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ" to "DARK MODE · TAP FOR LIGHT", "СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ" to "LIGHT MODE · TAP FOR DARK", "СОХРАНИТЬ ПОЛЯ" to "SAVE FIELDS", "Введённые значения сохранены." to "Values saved.")
-        val pl = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "KALKULATOR PRODUKTÓW", "Умный расчёт — максимум выгоды" to "Mądre obliczenia — maksymalne korzyści", "РАССЧИТАТЬ" to "OBLICZ", "ЖУРНАЛ" to "HISTORIA", "ДОБАВИТЬ ТОВАР" to "DODAJ PRODUKT", "ЯЗЫК ПРИЛОЖЕНИЯ" to "JĘZYK APLIKACJI", "НАСТРОЙКИ" to "USTAWIENIA", "ПРИМЕНИТЬ" to "ZASTOSUJ", "ЗАКРЫТЬ" to "ZAMKNIJ", "СОХРАНИТЬ ПОЛЯ" to "ZAPISZ POLA")
-        val de = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "PRODUKTRECHNER", "Умный расчёт — максимум выгоды" to "Clever rechnen — mehr sparen", "РАССЧИТАТЬ" to "BERECHNEN", "ЖУРНАЛ" to "VERLAUF", "ДОБАВИТЬ ТОВАР" to "PRODUKT HINZUFÜGEN", "ЯЗЫК ПРИЛОЖЕНИЯ" to "APP-SPRACHE", "НАСТРОЙКИ" to "EINSTELLUNGEN", "ПРИМЕНИТЬ" to "ANWENDEN", "ЗАКРЫТЬ" to "SCHLIESSEN", "СОХРАНИТЬ ПОЛЯ" to "FELDER SPEICHERN")
-        val fr = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCULATEUR DE PRODUITS", "Умный расчёт — максимум выгоды" to "Calcul intelligent — économies maximales", "РАССЧИТАТЬ" to "CALCULER", "ЖУРНАЛ" to "HISTORIQUE", "ДОБАВИТЬ ТОВАР" to "AJOUTER UN PRODUIT", "ЯЗЫК ПРИЛОЖЕНИЯ" to "LANGUE DE L’APPLICATION", "НАСТРОЙКИ" to "PARAMÈTRES", "ПРИМЕНИТЬ" to "APPLIQUER", "ЗАКРЫТЬ" to "FERMER", "СОХРАНИТЬ ПОЛЯ" to "ENREGISTRER")
-        val es = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCULADORA DE PRODUCTOS", "Умный расчёт — максимум выгоды" to "Cálculo inteligente — máximo ahorro", "РАССЧИТАТЬ" to "CALCULAR", "ЖУРНАЛ" to "HISTORIAL", "ДОБАВИТЬ ТОВАР" to "AÑADIR PRODUCTO", "ЯЗЫК ПРИЛОЖЕНИЯ" to "IDIOMA DE LA APP", "НАСТРОЙКИ" to "AJUSTES", "ПРИМЕНИТЬ" to "APLICAR", "ЗАКРЫТЬ" to "CERRAR", "СОХРАНИТЬ ПОЛЯ" to "GUARDAR CAMPOS")
-        val it = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCOLATORE PRODOTTI", "Умный расчёт — максимум выгоды" to "Calcolo intelligente — massimo risparmio", "РАССЧИТАТЬ" to "CALCOLA", "ЖУРНАЛ" to "CRONOLOGIA", "ДОБАВИТЬ ТОВАР" to "AGGIUNGI PRODOTTO", "ЯЗЫК ПРИЛОЖЕНИЯ" to "LINGUA APP", "НАСТРОЙКИ" to "IMPOSTAZIONI", "ПРИМЕНИТЬ" to "APPLICA", "ЗАКРЫТЬ" to "CHIUDI", "СОХРАНИТЬ ПОЛЯ" to "SALVA CAMPI")
-        val pt = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCULADORA DE PRODUTOS", "Умный расчёт — максимум выгоды" to "Cálculo inteligente — máxima economia", "РАССЧИТАТЬ" to "CALCULAR", "ЖУРНАЛ" to "HISTÓRICO", "ДОБАВИТЬ ТОВАР" to "ADICIONAR PRODUTO", "ЯЗЫК ПРИЛОЖЕНИЯ" to "IDIOMA DA APP", "НАСТРОЙКИ" to "DEFINIÇÕES", "ПРИМЕНИТЬ" to "APLICAR", "ЗАКРЫТЬ" to "FECHAR", "СОХРАНИТЬ ПОЛЯ" to "GUARDAR CAMPOS")
-        val ro = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCULATOR PRODUSE", "Умный расчёт — максимум выгоды" to "Calcul inteligent — economie maximă", "РАССЧИТАТЬ" to "CALCULEAZĂ", "ЖУРНАЛ" to "ISTORIC", "ДОБАВИТЬ ТОВАР" to "ADAUGĂ PRODUS", "ЯЗЫК ПРИЛОЖЕНИЯ" to "LIMBA APLICAȚIEI", "НАСТРОЙКИ" to "SETĂRI", "ПРИМЕНИТЬ" to "APLICĂ", "ЗАКРЫТЬ" to "ÎNCHIDE", "СОХРАНИТЬ ПОЛЯ" to "SALVEAZĂ CÂMPURILE")
+        val uk = mapOf("ТОВАР" to "ТОВАР", "ЛУЧШИЙ ВЫБОР" to "НАЙКРАЩИЙ ВИБІР", "разница" to "різниця", "Самый выгодный" to "Найвигідніший", "за 1" to "за 1", "ЦЕНА ДО СКИДКИ" to "ЦІНА ДО ЗНИЖКИ", "СКИДКА" to "ЗНИЖКА", "ЭКОНОМИЯ" to "ЕКОНОМІЯ", "К ОПЛАТЕ" to "ДО СПЛАТИ", "Экономия" to "Економія", "скидка" to "знижка", "Комментарий к этому расчёту" to "Коментар до цього розрахунку", "Заполни название, цену и количество товара" to "Заповни назву, ціну та кількість товару", "КАЛЬКУЛЯТОР ТОВАРОВ" to "КАЛЬКУЛЯТОР ТОВАРІВ", "Умный расчёт — максимум выгоды" to "Розумний розрахунок — максимум вигоди", "РАССЧИТАТЬ" to "РОЗРАХУВАТИ", "ЖУРНАЛ" to "ЖУРНАЛ", "ДОБАВИТЬ ТОВАР" to "ДОДАТИ ТОВАР", "ЯЗЫК ПРИЛОЖЕНИЯ" to "МОВА ЗАСТОСУНКУ", "НАСТРОЙКИ" to "НАЛАШТУВАННЯ", "ПРИМЕНИТЬ" to "ЗАСТОСУВАТИ", "ЗАКРЫТЬ" to "ЗАКРИТИ", "ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ" to "ТЕМНА ТЕМА · НАТИСНИ ДЛЯ СВІТЛОЇ", "СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ" to "СВІТЛА ТЕМА · НАТИСНИ ДЛЯ ТЕМНОЇ", "СОХРАНИТЬ ПОЛЯ" to "ЗБЕРЕГТИ ПОЛЯ", "Введённые значения сохранены." to "Введені значення збережено.")
+        val en = mapOf("ТОВАР" to "PRODUCT", "ЛУЧШИЙ ВЫБОР" to "BEST VALUE", "разница" to "difference", "Самый выгодный" to "Best value", "за 1" to "per 1", "ЦЕНА ДО СКИДКИ" to "PRICE BEFORE DISCOUNT", "СКИДКА" to "DISCOUNT", "ЭКОНОМИЯ" to "SAVINGS", "К ОПЛАТЕ" to "TOTAL", "Экономия" to "Savings", "скидка" to "discount", "Комментарий к этому расчёту" to "Comment on this calculation", "Заполни название, цену и количество товара" to "Enter product name, price and quantity for product", "КАЛЬКУЛЯТОР ТОВАРОВ" to "PRODUCT CALCULATOR", "Умный расчёт — максимум выгоды" to "Smart calculations — maximum value", "РАССЧИТАТЬ" to "CALCULATE", "ЖУРНАЛ" to "HISTORY", "ДОБАВИТЬ ТОВАР" to "ADD PRODUCT", "ЯЗЫК ПРИЛОЖЕНИЯ" to "APP LANGUAGE", "НАСТРОЙКИ" to "SETTINGS", "ПРИМЕНИТЬ" to "APPLY", "ЗАКРЫТЬ" to "CLOSE", "ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ" to "DARK MODE · TAP FOR LIGHT", "СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ" to "LIGHT MODE · TAP FOR DARK", "СОХРАНИТЬ ПОЛЯ" to "SAVE FIELDS", "Введённые значения сохранены." to "Values saved.")
+        val pl = mapOf("ТОВАР" to "PRODUKT", "ЛУЧШИЙ ВЫБОР" to "NAJLEPSZY WYBÓR", "разница" to "różnica", "Самый выгодный" to "Najkorzystniejszy", "за 1" to "za 1", "ЦЕНА ДО СКИДКИ" to "CENA PRZED RABATEM", "СКИДКА" to "RABAT", "ЭКОНОМИЯ" to "OSZCZĘDNOŚĆ", "К ОПЛАТЕ" to "DO ZAPŁATY", "Экономия" to "Oszczędność", "скидка" to "rabat", "Комментарий к этому расчёту" to "Komentarz do obliczenia", "Заполни название, цену и количество товара" to "Wpisz nazwę, cenę i ilość produktu", "КАЛЬКУЛЯТОР ТОВАРОВ" to "KALKULATOR PRODUKTÓW", "Умный расчёт — максимум выгоды" to "Mądre obliczenia — maksymalne korzyści", "РАССЧИТАТЬ" to "OBLICZ", "ЖУРНАЛ" to "HISTORIA", "ДОБАВИТЬ ТОВАР" to "DODAJ PRODUKT", "ЯЗЫК ПРИЛОЖЕНИЯ" to "JĘZYK APLIKACJI", "НАСТРОЙКИ" to "USTAWIENIA", "ПРИМЕНИТЬ" to "ZASTOSUJ", "ЗАКРЫТЬ" to "ZAMKNIJ", "СОХРАНИТЬ ПОЛЯ" to "ZAPISZ POLA")
+        val de = mapOf("ТОВАР" to "PRODUKT", "ЛУЧШИЙ ВЫБОР" to "BESTER PREIS", "разница" to "Differenz", "Самый выгодный" to "Am günstigsten", "за 1" to "pro 1", "ЦЕНА ДО СКИДКИ" to "PREIS VOR RABATT", "СКИДКА" to "RABATT", "ЭКОНОМИЯ" to "ERSPARNIS", "К ОПЛАТЕ" to "ZU ZAHLEN", "Экономия" to "Ersparnis", "скидка" to "Rabatt", "Комментарий к этому расчёту" to "Kommentar zur Berechnung", "Заполни название, цену и количество товара" to "Produktname, Preis und Menge eingeben", "КАЛЬКУЛЯТОР ТОВАРОВ" to "PRODUKTRECHNER", "Умный расчёт — максимум выгоды" to "Clever rechnen — mehr sparen", "РАССЧИТАТЬ" to "BERECHNEN", "ЖУРНАЛ" to "VERLAUF", "ДОБАВИТЬ ТОВАР" to "PRODUKT HINZUFÜGEN", "ЯЗЫК ПРИЛОЖЕНИЯ" to "APP-SPRACHE", "НАСТРОЙКИ" to "EINSTELLUNGEN", "ПРИМЕНИТЬ" to "ANWENDEN", "ЗАКРЫТЬ" to "SCHLIESSEN", "СОХРАНИТЬ ПОЛЯ" to "FELDER SPEICHERN")
+        val fr = mapOf("ТОВАР" to "PRODUIT", "ЛУЧШИЙ ВЫБОР" to "MEILLEUR CHOIX", "разница" to "différence", "Самый выгодный" to "Le plus avantageux", "за 1" to "par 1", "ЦЕНА ДО СКИДКИ" to "PRIX AVANT REMISE", "СКИДКА" to "REMISE", "ЭКОНОМИЯ" to "ÉCONOMIE", "К ОПЛАТЕ" to "À PAYER", "Экономия" to "Économie", "скидка" to "remise", "Комментарий к этому расчёту" to "Commentaire sur ce calcul", "Заполни название, цену и количество товара" to "Saisissez le nom, le prix et la quantité du produit", "КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCULATEUR DE PRODUITS", "Умный расчёт — максимум выгоды" to "Calcul intelligent — économies maximales", "РАССЧИТАТЬ" to "CALCULER", "ЖУРНАЛ" to "HISTORIQUE", "ДОБАВИТЬ ТОВАР" to "AJOUTER UN PRODUIT", "ЯЗЫК ПРИЛОЖЕНИЯ" to "LANGUE DE L’APPLICATION", "НАСТРОЙКИ" to "PARAMÈTRES", "ПРИМЕНИТЬ" to "APPLIQUER", "ЗАКРЫТЬ" to "FERMER", "СОХРАНИТЬ ПОЛЯ" to "ENREGISTRER")
+        val es = mapOf("ТОВАР" to "PRODUCTO", "ЛУЧШИЙ ВЫБОР" to "MEJOR OPCIÓN", "разница" to "diferencia", "Самый выгодный" to "Más económico", "за 1" to "por 1", "ЦЕНА ДО СКИДКИ" to "PRECIO ANTES DEL DESCUENTO", "СКИДКА" to "DESCUENTO", "ЭКОНОМИЯ" to "AHORRO", "К ОПЛАТЕ" to "A PAGAR", "Экономия" to "Ahorro", "скидка" to "descuento", "Комментарий к этому расчёту" to "Comentario del cálculo", "Заполни название, цену и количество товара" to "Introduce nombre, precio y cantidad del producto", "КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCULADORA DE PRODUCTOS", "Умный расчёт — максимум выгоды" to "Cálculo inteligente — máximo ahorro", "РАССЧИТАТЬ" to "CALCULAR", "ЖУРНАЛ" to "HISTORIAL", "ДОБАВИТЬ ТОВАР" to "AÑADIR PRODUCTO", "ЯЗЫК ПРИЛОЖЕНИЯ" to "IDIOMA DE LA APP", "НАСТРОЙКИ" to "AJUSTES", "ПРИМЕНИТЬ" to "APLICAR", "ЗАКРЫТЬ" to "CERRAR", "СОХРАНИТЬ ПОЛЯ" to "GUARDAR CAMPOS")
+        val it = mapOf("ТОВАР" to "PRODOTTO", "ЛУЧШИЙ ВЫБОР" to "SCELTA MIGLIORE", "разница" to "differenza", "Самый выгодный" to "Più conveniente", "за 1" to "per 1", "ЦЕНА ДО СКИДКИ" to "PREZZO PRIMA DELLO SCONTO", "СКИДКА" to "SCONTO", "ЭКОНОМИЯ" to "RISPARMIO", "К ОПЛАТЕ" to "DA PAGARE", "Экономия" to "Risparmio", "скидка" to "sconto", "Комментарий к этому расчёту" to "Commento al calcolo", "Заполни название, цену и количество товара" to "Inserisci nome, prezzo e quantità del prodotto", "КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCOLATORE PRODOTTI", "Умный расчёт — максимум выгоды" to "Calcolo intelligente — massimo risparmio", "РАССЧИТАТЬ" to "CALCOLA", "ЖУРНАЛ" to "CRONOLOGIA", "ДОБАВИТЬ ТОВАР" to "AGGIUNGI PRODOTTO", "ЯЗЫК ПРИЛОЖЕНИЯ" to "LINGUA APP", "НАСТРОЙКИ" to "IMPOSTAZIONI", "ПРИМЕНИТЬ" to "APPLICA", "ЗАКРЫТЬ" to "CHIUDI", "СОХРАНИТЬ ПОЛЯ" to "SALVA CAMPI")
+        val pt = mapOf("ТОВАР" to "PRODUTO", "ЛУЧШИЙ ВЫБОР" to "MELHOR OPÇÃO", "разница" to "diferença", "Самый выгодный" to "Mais económico", "за 1" to "por 1", "ЦЕНА ДО СКИДКИ" to "PREÇO ANTES DO DESCONTO", "СКИДКА" to "DESCONTO", "ЭКОНОМИЯ" to "POUPANÇA", "К ОПЛАТЕ" to "A PAGAR", "Экономия" to "Poupança", "скидка" to "desconto", "Комментарий к этому расчёту" to "Comentário deste cálculo", "Заполни название, цену и количество товара" to "Introduza nome, preço e quantidade do produto", "КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCULADORA DE PRODUTOS", "Умный расчёт — максимум выгоды" to "Cálculo inteligente — máxima economia", "РАССЧИТАТЬ" to "CALCULAR", "ЖУРНАЛ" to "HISTÓRICO", "ДОБАВИТЬ ТОВАР" to "ADICIONAR PRODUTO", "ЯЗЫК ПРИЛОЖЕНИЯ" to "IDIOMA DA APP", "НАСТРОЙКИ" to "DEFINIÇÕES", "ПРИМЕНИТЬ" to "APLICAR", "ЗАКРЫТЬ" to "FECHAR", "СОХРАНИТЬ ПОЛЯ" to "GUARDAR CAMPOS")
+        val ro = mapOf("ТОВАР" to "PRODUS", "ЛУЧШИЙ ВЫБОР" to "CEA MAI AVANTAJOASĂ", "разница" to "diferență", "Самый выгодный" to "Cel mai avantajos", "за 1" to "per 1", "ЦЕНА ДО СКИДКИ" to "PREȚ ÎNAINTE DE REDUCERE", "СКИДКА" to "REDUCERE", "ЭКОНОМИЯ" to "ECONOMIE", "К ОПЛАТЕ" to "DE PLATĂ", "Экономия" to "Economie", "скидка" to "reducere", "Комментарий к этому расчёту" to "Comentariu pentru calcul", "Заполни название, цену и количество товара" to "Introdu numele, prețul și cantitatea produsului", "КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCULATOR PRODUSE", "Умный расчёт — максимум выгоды" to "Calcul inteligent — economie maximă", "РАССЧИТАТЬ" to "CALCULEAZĂ", "ЖУРНАЛ" to "ISTORIC", "ДОБАВИТЬ ТОВАР" to "ADAUGĂ PRODUS", "ЯЗЫК ПРИЛОЖЕНИЯ" to "LIMBA APLICAȚIEI", "НАСТРОЙКИ" to "SETĂRI", "ПРИМЕНИТЬ" to "APLICĂ", "ЗАКРЫТЬ" to "ÎNCHIDE", "СОХРАНИТЬ ПОЛЯ" to "SALVEAZĂ CÂMPURILE")
         val common = arrayOf(
             mapOf("СРАВНЕНИЕ" to "ПОРІВНЯННЯ", "СКИДКА" to "ЗНИЖКА", "Результат появится здесь после расчёта." to "Результат з’явиться тут після розрахунку.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "ОДИНИЦЯ ВИМІРУ ДЛЯ ВСІХ ТОВАРІВ", "РАСЧЁТ СКИДКИ" to "РОЗРАХУНОК ЗНИЖКИ", "Цена до скидки" to "Ціна до знижки", "Скидка в процентах" to "Знижка у відсотках", "Название товара" to "Назва товару", "Цена" to "Ціна", "Количество" to "Кількість", "ЦЕНА" to "ЦІНА", "КОЛИЧЕСТВО" to "КІЛЬКІСТЬ", "ИТОГО К ОПЛАТЕ" to "РАЗОМ ДО СПЛАТИ", "История пока пуста." to "Історія поки порожня.", "СОХРАНИТЬ" to "ЗБЕРЕГТИ", "ОТМЕНА" to "СКАСУВАТИ"),
             emptyMap(),
