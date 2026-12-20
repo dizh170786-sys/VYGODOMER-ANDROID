@@ -190,7 +190,7 @@ class MainActivity : Activity() {
             firstCard.getLocationOnScreen(cardLocation)
             // Add back the previous translation to measure the card's natural position.
             val cardBottom = cardLocation[1] + firstCard.height + keyboardShiftApplied
-            (cardBottom - visible.bottom).coerceAtLeast(0).toFloat()
+            (cardBottom - visible.bottom).coerceAtLeast(0f)
         } else 0f
 
         val delta = shift - keyboardShiftApplied
