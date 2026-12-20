@@ -36,7 +36,7 @@ class MainActivity : Activity() {
     private var historyOpen = false
     private var resultPlain = ""
     private val prefs by lazy { getSharedPreferences("vygodomer_history", Context.MODE_PRIVATE) }
-    private var darkTheme = true
+    private var darkTheme = false
     private var themeIndex = 0
     private var languageIndex = 1
     private var bg = Color.rgb(22, 34, 48)
@@ -52,7 +52,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         currentTab = savedInstanceState?.getInt("tab") ?: 0
-        darkTheme = prefs.getBoolean("dark_theme", true)
+        darkTheme = prefs.getBoolean("dark_theme", false)
         themeIndex = prefs.getInt("theme_index", 0).coerceIn(0, 5)
         val savedLanguage = prefs.getInt("language_index", 1)
         languageIndex = if (savedLanguage == 2) 2 else 1
