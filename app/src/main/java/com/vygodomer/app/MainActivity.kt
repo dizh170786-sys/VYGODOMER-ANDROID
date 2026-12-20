@@ -229,7 +229,8 @@ class MainActivity : Activity() {
     private fun renumberProducts() {
         products.forEachIndexed { index, p ->
             val header = p.card.getChildAt(0) as LinearLayout
-            (header.getChildAt(0) as TextView).text = tr("ТОВАР") + " ${index + 1}"
+            (header.getChildAt(0) as TextView).text = "${index + 1}"
+            (header.getChildAt(1) as TextView).text = tr("ТОВАР") + " ${index + 1}"
         }
     }
 
