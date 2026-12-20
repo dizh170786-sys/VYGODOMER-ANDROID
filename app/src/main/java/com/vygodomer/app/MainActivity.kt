@@ -134,8 +134,8 @@ class MainActivity : Activity() {
         val pager = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(5), 0, dp(2)) }
         val pageLabel = text(tr("Товар") + " 1 " + tr("из") + " 2", 12, true, muted).apply { gravity = Gravity.CENTER }
         val pageStep = dp((resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 58)
-        val previous = actionButton("← НАЗАД", false) { horizontal.smoothScrollTo((horizontal.scrollX - pageStep).coerceAtLeast(0), 0) }
-        val next = actionButton("ВПЕРЁД →", false) { horizontal.smoothScrollTo(horizontal.scrollX + pageStep, 0) }
+        val previous = actionButton("← " + tr("НАЗАД"), false) { horizontal.smoothScrollTo((horizontal.scrollX - pageStep).coerceAtLeast(0), 0) }
+        val next = actionButton(tr("ВПЕРЁД") + " →", false) { horizontal.smoothScrollTo(horizontal.scrollX + pageStep, 0) }
         pager.addView(previous, LinearLayout.LayoutParams(0, dp(38), 1f).apply { rightMargin = dp(5) })
         pager.addView(pageLabel, LinearLayout.LayoutParams(0, dp(38), 0.8f))
         pager.addView(next, LinearLayout.LayoutParams(0, dp(38), 1f).apply { leftMargin = dp(5) })
@@ -605,7 +605,22 @@ class MainActivity : Activity() {
             mapOf("СРАВНЕНИЕ" to "COMPARAȚIE", "СКИДКА" to "REDUCERE", "Результат появится здесь после расчёта." to "Rezultatul va apărea după calcul.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "UNITATE PENTRU TOATE PRODUSELE", "РАСЧЁТ СКИДКИ" to "CALCULUL REDUCERII", "Цена до скидки" to "Preț înainte de reducere", "Скидка в процентах" to "Reducere procentuală", "Название товара" to "Numele produsului", "Цена" to "Preț", "Количество" to "Cantitate", "ЦЕНА" to "PREȚ", "КОЛИЧЕСТВО" to "CANTITATE", "ИТОГО К ОПЛАТЕ" to "TOTAL DE PLATĂ", "История пока пуста." to "Istoricul este gol.", "СОХРАНИТЬ" to "SALVEAZĂ", "ОТМЕНА" to "ANULEAZĂ")
         )
         val maps = arrayOf(uk, emptyMap(), en, pl, de, fr, es, it, pt, ro)
-        return common.getOrNull(languageIndex)?.get(value) ?: maps.getOrNull(languageIndex)?.get(value) ?: value
+        val extra = arrayOf(
+            mapOf("ЦЕНА ЗА 1" to "ЦІНА ЗА 1", "ОЦЕНКА" to "ОЦІНКА", "НАЗАД" to "НАЗАД", "ВПЕРЁД" to "ДАЛІ"),
+            mapOf("ЦЕНА ЗА 1" to "ЦЕНА ЗА 1", "ОЦЕНКА" to "ОЦЕНКА", "НАЗАД" to "НАЗАД", "ВПЕРЁД" to "ВПЕРЁД"),
+            mapOf("ЦЕНА ЗА 1" to "PRICE PER 1", "ОЦЕНКА" to "RATING", "НАЗАД" to "BACK", "ВПЕРЁД" to "NEXT"),
+            mapOf("ЦЕНА ЗА 1" to "CENA ZA 1", "ОЦЕНКА" to "OCENA", "НАЗАД" to "WSTECZ", "ВПЕРЁД" to "DALEJ"),
+            mapOf("ЦЕНА ЗА 1" to "PREIS PRO 1", "ОЦЕНКА" to "BEWERTUNG", "НАЗАД" to "ZURÜCK", "ВПЕРЁД" to "WEITER"),
+            mapOf("ЦЕНА ЗА 1" to "PRIX POUR 1", "ОЦЕНКА" to "ÉVALUATION", "НАЗАД" to "RETOUR", "ВПЕРЁД" to "SUIVANT"),
+            mapOf("ЦЕНА ЗА 1" to "PRECIO POR 1", "ОЦЕНКА" to "VALORACIÓN", "НАЗАД" to "ATRÁS", "ВПЕРЁД" to "SIGUIENTE"),
+            mapOf("ЦЕНА ЗА 1" to "PREZZO PER 1", "ОЦЕНКА" to "VALUTAZIONE", "НАЗАД" to "INDIETRO", "ВПЕРЁД" to "AVANTI"),
+            mapOf("ЦЕНА ЗА 1" to "PREÇO POR 1", "ОЦЕНКА" to "AVALIAÇÃO", "НАЗАД" to "VOLTAR", "ВПЕРЁД" to "AVANÇAR"),
+            mapOf("ЦЕНА ЗА 1" to "PREȚ PER 1", "ОЦЕНКА" to "EVALUARE", "НАЗАД" to "ÎNAPOI", "ВПЕРЁД" to "ÎNAINTE")
+        )
+        return extra.getOrNull(languageIndex)?.get(value)
+            ?: common.getOrNull(languageIndex)?.get(value)
+            ?: maps.getOrNull(languageIndex)?.get(value)
+            ?: value
     }
 
     private fun rounded(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
