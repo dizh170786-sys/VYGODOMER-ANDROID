@@ -104,7 +104,19 @@ class MainActivity : Activity() {
         workArea = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         root.addView(workArea, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        if (currentTab == 0) buildComparison() else buildDiscount()
+        if (currentTab == 0) {
+            buildComparison()
+            if (stored.isNotBlank()) {
+                val restored = products.mapNotNull { p ->
+                    val price = number(p.price)
+                    val amount = number(p.amount)
+                    if (price != null && amount != null && price > 0 && amount > 0)
+                        p.name.text.toString().trim() to (price / amount)
+                    else null
+                }.sortedBy { it.second }
+                if (restored.size >= 2) renderComparison(restored)
+            }
+        } else buildDiscount()
 
         // Журнал расположен внизу экрана — непосредственно над панелью действий.
         root.addView(historyPanel, LinearLayout.LayoutParams(-1, dp(116)).apply { topMargin = dp(5) })
@@ -275,12 +287,22 @@ class MainActivity : Activity() {
             values.add(p.name.text.toString().trim() to (price / amount))
         }
         val sorted = values.sortedBy { it.second }
-        val unit = localizedUnits()[unitSpinner.selectedItemPosition].substringAfter("(").substringBefore(")")
-        val min = sorted.first().second; val max = sorted.last().second
+        renderComparison(sorted)
+        prefs.edit().putString("last_result", resultPlain).apply()
+        persistProducts()
+        autoSaveHistory(0, resultPlain)
+    }
+
+    // Отрисовка результата вынесена отдельно: её можно повторно вызвать
+    // при запуске приложения и восстановлении записи из журнала.
+    private fun renderComparison(sorted: List<Pair<String, Double>>) {
+        if (sorted.isEmpty()) return
+        val unit = localizedUnits()[prefs.getInt("unit", 0).coerceIn(units.indices)].substringAfter("(").substringBefore(")")
+        val min = sorted.first().second
+        val max = sorted.last().second
         resultBox.removeAllViews()
         resultBox.addView(text(tr("ЛУЧШИЙ ВЫБОР") + " · ${sorted.first().first}", 15, true, green))
 
-        // Компактная сравнительная таблица: название, цена за единицу и место по выгоде.
         val tableHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -291,9 +313,10 @@ class MainActivity : Activity() {
         tableHeader.addView(text(tr("ЦЕНА ЗА 1"), 9, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         tableHeader.addView(text(tr("ОЦЕНКА"), 9, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
         resultBox.addView(tableHeader, match().apply { topMargin = dp(4) })
+
         sorted.forEachIndexed { index, item ->
-            val t = if (max == min) 0.0 else (item.second - min) / (max - min)
-            val color = interpolate(Color.rgb(35, 112, 73), Color.rgb(145, 65, 65), t)
+            val ratio = if (max == min) 0.0 else (item.second - min) / (max - min)
+            val color = interpolate(Color.rgb(35, 112, 73), Color.rgb(145, 65, 65), ratio)
             val mark = when {
                 max == min -> "★"
                 index == 0 -> "★"
@@ -312,10 +335,9 @@ class MainActivity : Activity() {
             resultBox.addView(row, match().apply { topMargin = dp(3) })
         }
         resultBox.addView(text(tr("Цена за 1") + " $unit · " + tr("разница") + ": ${money(max - min)}", 10, false, muted))
-        resultPlain = tr("Самый выгодный") + ": ${sorted.first().first}\n" + sorted.joinToString("\n") { "${it.first}: ${money(it.second)} " + tr("за 1") + " $unit" } + "\n" + tr("Разница") + ": ${money(max - min)}"
-        prefs.edit().putString("last_result", resultPlain).apply()
-        persistProducts()
-        autoSaveHistory(0, resultPlain)
+        resultPlain = tr("Самый выгодный") + ": ${sorted.first().first}\\n" +
+            sorted.joinToString("\\n") { "${it.first}: ${money(it.second)} " + tr("за 1") + " $unit" } +
+            "\\n" + tr("Разница") + ": ${money(max - min)}"
     }
 
     private fun calculateDiscount() {
@@ -446,7 +468,14 @@ class MainActivity : Activity() {
             }
             unitSpinner.setSelection(obj.optInt("unit", 0).coerceIn(units.indices))
             prefs.edit().putString("last_result", resultPlain).apply()
-            renderPlain(resultPlain)
+            val restored = products.mapNotNull { p ->
+                val price = number(p.price)
+                val amount = number(p.amount)
+                if (price != null && amount != null && price > 0 && amount > 0)
+                    p.name.text.toString().trim() to (price / amount)
+                else null
+            }.sortedBy { it.second }
+            if (restored.size >= 2) renderComparison(restored) else renderPlain(resultPlain)
             val hs = workArea.getChildAt(1) as? HorizontalScrollView
             hs?.post { hs.scrollTo(0, 0) }
         } else {
