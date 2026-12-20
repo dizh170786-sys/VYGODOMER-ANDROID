@@ -174,8 +174,21 @@ class MainActivity : Activity() {
             background = rounded(panel, panel2, 14)
         }
         val index = products.size + 1
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(text(tr("ТОВАР") + " $index", 12, true, green), LinearLayout.LayoutParams(0, dp(30), 1f))
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(2), 0, 0, dp(4))
+        }
+        val numberBadge = TextView(this).apply {
+            text = "$index"
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = rounded(green, green, 18)
+        }
+        header.addView(numberBadge, LinearLayout.LayoutParams(dp(30), dp(30)).apply { rightMargin = dp(8) })
+        header.addView(text(tr("ТОВАР") + " $index", 14, true, green), LinearLayout.LayoutParams(0, dp(34), 1f))
         val remove = Button(this).apply {
             text = "×"; isAllCaps = false; textSize = 20f; setTextColor(white)
             background = rounded(panel2, panel2, 9)
@@ -189,13 +202,15 @@ class MainActivity : Activity() {
         }
         header.addView(remove, LinearLayout.LayoutParams(dp(36), dp(32)))
         card.addView(header)
+        val separator = View(this).apply { setBackgroundColor(if (darkTheme) Color.rgb(61, 82, 72) else Color.rgb(218, 229, 222)) }
+        card.addView(separator, LinearLayout.LayoutParams(-1, dp(1)).apply { bottomMargin = dp(8) })
         val name = field(tr("Название товара"), false).apply { setText(label) }
         val price = field(tr("Цена"), true).apply { setText(priceValue) }
         val amount = field(tr("Количество"), true).apply { setText(amountValue) }
-        card.addView(name, match().apply { topMargin = dp(7) })
-        card.addView(text(tr("ЦЕНА"), 9, true, muted))
-        card.addView(price, match())
-        card.addView(text(tr("КОЛИЧЕСТВО"), 9, true, muted))
+        card.addView(name, match().apply { bottomMargin = dp(8) })
+        card.addView(text(tr("ЦЕНА"), 10, true, muted).apply { setPadding(dp(2), dp(2), 0, dp(2)) })
+        card.addView(price, match().apply { bottomMargin = dp(8) })
+        card.addView(text(tr("КОЛИЧЕСТВО"), 10, true, muted).apply { setPadding(dp(2), dp(2), 0, dp(2)) })
         card.addView(amount, match())
         val p = Product(name, price, amount, card)
         products.add(p)
