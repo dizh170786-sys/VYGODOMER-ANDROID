@@ -42,9 +42,6 @@ class MainActivity : Activity() {
     private lateinit var bottomBar: LinearLayout
     private lateinit var unitRowView: LinearLayout
     private val productFieldScrolls = mutableListOf<ScrollView>()
-    private var editingProductCard: LinearLayout? = null
-    private var lastKeyboardVisible: Boolean? = null
-    private var lastAppliedEditingCard: LinearLayout? = null
     private lateinit var historyButton: Button
     private lateinit var unitSpinner: Spinner
     private lateinit var horizontalCards: HorizontalScrollView
@@ -148,88 +145,8 @@ class MainActivity : Activity() {
         root.addView(historyPanel, LinearLayout.LayoutParams(-1, dp(116)).apply { topMargin = dp(5) })
         buildBottomBar()
         setContentView(root)
-        root.viewTreeObserver.addOnGlobalLayoutListener {
-            val visible = Rect()
-            root.getWindowVisibleDisplayFrame(visible)
-            val keyboardVisible = root.rootView.height - visible.bottom > dp(180)
-            if (lastKeyboardVisible != keyboardVisible || lastAppliedEditingCard !== editingProductCard) {
-                lastKeyboardVisible = keyboardVisible
-                lastAppliedEditingCard = editingProductCard
-                applyProductEditingMode(keyboardVisible, visible)
-            }
-            if (currentTab == 1) {
-                root.getChildAt(0).visibility = if (keyboardVisible) View.GONE else View.VISIBLE
-                root.getChildAt(1).visibility = if (keyboardVisible) View.GONE else View.VISIBLE
-                root.getChildAt(2).visibility = if (keyboardVisible) View.GONE else View.VISIBLE
-                resultBox.visibility = if (keyboardVisible) View.GONE else View.VISIBLE
-                historyPanel.visibility = if (keyboardVisible) View.GONE else if (historyOpen) View.VISIBLE else View.GONE
-                bottomBar.visibility = if (keyboardVisible) View.GONE else View.VISIBLE
-            }
-        }
-    }
-
-    private fun applyProductEditingMode(keyboardVisible: Boolean, visible: Rect) {
-        if (currentTab != 0 || !::workArea.isInitialized || !::horizontalCards.isInitialized) return
-        val editing = keyboardVisible && editingProductCard != null
-        val card = editingProductCard
-        root.getChildAt(0).visibility = if (editing) View.GONE else View.VISIBLE
-        root.getChildAt(1).visibility = if (editing) View.GONE else View.VISIBLE
-        root.getChildAt(2).visibility = if (editing) View.GONE else View.VISIBLE
-        resultBox.visibility = if (editing) View.GONE else View.VISIBLE
-        historyPanel.visibility = if (editing || keyboardVisible) View.GONE else if (historyOpen) View.VISIBLE else View.GONE
-        bottomBar.visibility = if (editing || keyboardVisible) View.GONE else View.VISIBLE
-        unitRowView.visibility = if (editing || keyboardVisible) View.GONE else View.VISIBLE
-        pagerControls.visibility = if (editing || keyboardVisible) View.GONE else View.VISIBLE
-
-        if (editing && card != null) {
-            productStrip.orientation = LinearLayout.VERTICAL
-            products.forEach { product ->
-                val selected = product.card === card
-                product.card.visibility = if (selected) View.VISIBLE else View.GONE
-                val lp = product.card.layoutParams as? LinearLayout.LayoutParams
-                if (lp != null) {
-                    lp.width = if (selected) ViewGroup.LayoutParams.MATCH_PARENT else dp(1)
-                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT
-                    lp.rightMargin = 0
-                    lp.bottomMargin = 0
-                    product.card.layoutParams = lp
-                }
-            }
-            horizontalCards.isFillViewport = true
-            horizontalCards.isHorizontalScrollBarEnabled = false
-            val available = (visible.bottom - visible.top - dp(18)).coerceAtLeast(dp(130))
-            val fields = card.getChildAt(3) as? ScrollView
-            fields?.let {
-                val h = (available - dp(58)).coerceAtLeast(dp(120))
-                if (it.layoutParams.height != h) {
-                    it.layoutParams.height = h
-                    it.requestLayout()
-                }
-            }
-            horizontalCards.post { horizontalCards.scrollTo(0, 0) }
-        } else {
-            editingProductCard = if (keyboardVisible) card else null
-            productStrip.orientation = LinearLayout.HORIZONTAL
-            products.forEach { product ->
-                product.card.visibility = View.VISIBLE
-                val lp = product.card.layoutParams as? LinearLayout.LayoutParams
-                if (lp != null) {
-                    lp.width = dp((resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 58)
-                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
-                    lp.rightMargin = dp(8)
-                    lp.bottomMargin = 0
-                    product.card.layoutParams = lp
-                }
-            }
-            horizontalCards.isFillViewport = false
-            horizontalCards.isHorizontalScrollBarEnabled = true
-            productFieldScrolls.forEach { scroll ->
-                if (scroll.layoutParams.height != dp(190)) {
-                    scroll.layoutParams.height = dp(190)
-                    scroll.requestLayout()
-                }
-            }
-        }
+        // adjustResize уменьшает рабочую область над клавиатурой.
+        // Не перестраиваем карточки при появлении клавиатуры: сохраняем обычный вид списка.
     }
 
     private fun buildComparison() {
@@ -334,21 +251,15 @@ class MainActivity : Activity() {
         val name = field(tr("Название товара"), false).apply { setText(label) }
         val price = field(tr("Цена"), true).apply { setText(priceValue) }
         val amount = field(tr("Количество"), true).apply { setText(amountValue) }
-        // При открытии клавиатуры автоматически прокручиваем карточку к активному полю.
-        listOf(name, price, amount).forEach { input ->
-            input.setOnFocusChangeListener { focusedView, hasFocus ->
-                if (hasFocus) {
-                    editingProductCard = card
-                    // Режим редактирования включится после фактического появления клавиатуры.
-                    // Не прокручиваем родительский HorizontalScrollView за полем: это могло
-                    // сдвигать соседнюю карточку и визуально переносить курсор в другое окно.
-                }
-            }
-        }
+        // Карточка остаётся в обычном размере. При появлении клавиатуры
+        // Android сжимает окно (adjustResize), а внутренний ScrollView
+        // прокручивает только содержимое карточки к активному полю.
         val fieldsScroll = ScrollView(this).apply {
             isFillViewport = false
             isVerticalScrollBarEnabled = true
+            isSmoothScrollingEnabled = true
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            clipToPadding = false
         }
         val fields = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         fields.addView(name, match().apply { bottomMargin = dp(8) })
@@ -357,6 +268,17 @@ class MainActivity : Activity() {
         fields.addView(text(tr("КОЛИЧЕСТВО"), 10, true, muted).apply { setPadding(dp(2), dp(2), 0, dp(2)) })
         fields.addView(amount, match())
         fieldsScroll.addView(fields)
+        listOf(name, price, amount).forEach { input ->
+            input.setOnFocusChangeListener { focusedView, hasFocus ->
+                if (hasFocus) {
+                    fieldsScroll.post {
+                        val rect = Rect(0, 0, focusedView.width, focusedView.height)
+                        fieldsScroll.offsetDescendantRectToMyCoords(focusedView, rect)
+                        fieldsScroll.requestChildRectangleOnScreen(fields, rect, true)
+                    }
+                }
+            }
+        }
         productFieldScrolls.add(fieldsScroll)
         card.addView(fieldsScroll, LinearLayout.LayoutParams(-1, dp(190)))
         val p = Product(name, price, amount, card)
