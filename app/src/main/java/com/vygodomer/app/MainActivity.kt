@@ -328,7 +328,9 @@ class MainActivity : Activity() {
         scroll.addView(list)
         historyPanel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         val arr = JSONArray(prefs.getString("saved_results", "[]"))
+        // Каждая вкладка показывает только собственные расчёты.
         val entries = (0 until arr.length()).map { arr.getJSONObject(it) }
+            .filter { it.optInt("tab", 0) == currentTab }
             .sortedWith(compareByDescending<JSONObject> { it.optBoolean("pinned") }.thenByDescending { it.optLong("time") })
         if (entries.isEmpty()) list.addView(text(tr("История пока пуста."), 12, false, muted))
         entries.forEach { obj ->
