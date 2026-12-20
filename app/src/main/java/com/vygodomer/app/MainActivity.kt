@@ -227,7 +227,7 @@ class MainActivity : Activity() {
                 val scroller = productFieldScrolls[focusedIndex]
                 scroller.post {
                     val rect = Rect(0, 0, focused.width, focused.height)
-                    scroller.getChildAt(0)?.let { fields ->
+                    (scroller.getChildAt(0) as? ViewGroup)?.let { fields ->
                         fields.offsetDescendantRectToMyCoords(focused, rect)
                         scroller.requestChildRectangleOnScreen(fields, rect, true)
                     }
