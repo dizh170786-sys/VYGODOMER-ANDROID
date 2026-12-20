@@ -34,19 +34,22 @@ class MainActivity : Activity() {
     private var historyOpen = false
     private var resultPlain = ""
     private val prefs by lazy { getSharedPreferences("vygodomer_history", Context.MODE_PRIVATE) }
-    private val bg = Color.rgb(22, 34, 48)
-    private val panel = Color.rgb(34, 49, 65)
-    private val panel2 = Color.rgb(43, 60, 77)
-    private val white = Color.rgb(235, 243, 248)
-    private val muted = Color.rgb(157, 176, 190)
-    private val green = Color.rgb(67, 220, 142)
-    private val greenSoft = Color.rgb(37, 91, 72)
-    private val blue = Color.rgb(72, 143, 205)
+    private var darkTheme = true
+    private var bg = Color.rgb(22, 34, 48)
+    private var panel = Color.rgb(34, 49, 65)
+    private var panel2 = Color.rgb(43, 60, 77)
+    private var white = Color.rgb(235, 243, 248)
+    private var muted = Color.rgb(157, 176, 190)
+    private var green = Color.rgb(67, 220, 142)
+    private var greenSoft = Color.rgb(37, 91, 72)
+    private var blue = Color.rgb(72, 143, 205)
     private val units = arrayOf("граммы (г)", "килограммы (кг)", "миллилитры (мл)", "литры (л)", "штуки (шт)")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         currentTab = savedInstanceState?.getInt("tab") ?: 0
+        darkTheme = prefs.getBoolean("dark_theme", true)
+        applyThemeColors()
         resultPlain = prefs.getString(if (currentTab == 0) "last_result" else "last_discount_result", "") ?: ""
         buildScreen()
     }
@@ -63,7 +66,10 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(7), dp(12), dp(8))
             setBackgroundColor(bg)
         }
-        root.addView(text("ВЫГОДОМЕР", 22, true, white))
+        val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        heading.addView(text("ВЫГОДОМЕР", 22, true, white), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        heading.addView(actionButton(if (darkTheme) "☀ СВЕТЛАЯ" else "☾ ТЁМНАЯ", false) { switchTheme() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)))
+        root.addView(heading)
         root.addView(text("Сравнивай цены. Находи настоящую выгоду.", 11, false, muted))
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(7), 0, dp(5)) }
         tabs.addView(tabButton("СРАВНЕНИЕ", 0), LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(4) })
@@ -422,14 +428,14 @@ class MainActivity : Activity() {
         setTextColor(if (numeric) green else white)
         setHintTextColor(muted)
         setPadding(dp(10), dp(7), dp(10), dp(7))
-        background = rounded(Color.rgb(27, 41, 56), Color.rgb(67, 87, 105), 10)
+        background = rounded(if (darkTheme) Color.rgb(27, 41, 56) else Color.rgb(255, 255, 255), if (darkTheme) Color.rgb(67, 87, 105) else Color.rgb(190, 202, 211), 10)
         layoutParams = LinearLayout.LayoutParams(-1, dp(44)).apply { bottomMargin = dp(5) }
     }
 
     private fun actionButton(label: String, primary: Boolean, action: () -> Unit) = Button(this).apply {
         text = label; textSize = 12f; isAllCaps = false; setTypeface(null, Typeface.BOLD)
         setTextColor(if (primary) Color.rgb(18, 39, 31) else white)
-        background = rounded(if (primary) green else panel2, if (primary) green else Color.rgb(65, 86, 105), 11)
+        background = rounded(if (primary) green else panel2, if (primary) green else if (darkTheme) Color.rgb(65, 86, 105) else Color.rgb(190, 202, 211), 11)
         setOnClickListener { action() }
     }
 
@@ -437,6 +443,26 @@ class MainActivity : Activity() {
         text = value; textSize = size.toFloat(); setTextColor(color)
         if (bold) setTypeface(null, Typeface.BOLD)
         setPadding(0, dp(2), 0, dp(2))
+    }
+
+    private fun switchTheme() {
+        if (currentTab == 0) persistProducts() else if (::discountPrice.isInitialized) persistDiscount()
+        darkTheme = !darkTheme
+        prefs.edit().putBoolean("dark_theme", darkTheme).apply()
+        applyThemeColors()
+        buildScreen()
+    }
+
+    private fun applyThemeColors() {
+        if (darkTheme) {
+            bg = Color.rgb(22, 34, 48); panel = Color.rgb(34, 49, 65); panel2 = Color.rgb(43, 60, 77)
+            white = Color.rgb(235, 243, 248); muted = Color.rgb(157, 176, 190); green = Color.rgb(67, 220, 142)
+            greenSoft = Color.rgb(37, 91, 72); blue = Color.rgb(72, 143, 205)
+        } else {
+            bg = Color.rgb(239, 245, 248); panel = Color.rgb(255, 255, 255); panel2 = Color.rgb(225, 235, 241)
+            white = Color.rgb(35, 51, 64); muted = Color.rgb(102, 120, 133); green = Color.rgb(20, 145, 88)
+            greenSoft = Color.rgb(208, 239, 222); blue = Color.rgb(48, 119, 174)
+        }
     }
 
     private fun rounded(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
