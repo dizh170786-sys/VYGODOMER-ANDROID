@@ -474,7 +474,6 @@ class MainActivity : Activity() {
         layout.addView(language, match())
         val mode = actionButton(if (darkTheme) tr("ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ") else tr("СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ"), false) {
             darkTheme = !darkTheme; prefs.edit().putBoolean("dark_theme", darkTheme).apply(); applyThemeColors()
-            (it as? Button)?.text = if (darkTheme) tr("ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ") else tr("СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ")
         }
         layout.addView(mode, match())
         val dialog = AlertDialog.Builder(this).setTitle(tr("НАСТРОЙКИ")).setView(layout)
