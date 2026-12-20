@@ -41,6 +41,10 @@ class MainActivity : Activity() {
     private lateinit var historyPanel: LinearLayout
     private lateinit var bottomBar: LinearLayout
     private lateinit var unitRowView: LinearLayout
+    private var keyboardShiftViews = emptyList<View>()
+    private var keyboardShiftCards: View? = null
+    private var keyboardShiftUnitRow: View? = null
+    private var keyboardShiftApplied = 0f
     private val productFieldScrolls = mutableListOf<ScrollView>()
     private lateinit var historyButton: Button
     private lateinit var unitSpinner: Spinner
@@ -72,7 +76,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         currentTab = savedInstanceState?.getInt("tab") ?: 0
         darkTheme = prefs.getBoolean("dark_theme", false)
         themeIndex = prefs.getInt("theme_index", 0).coerceIn(0, 5)
@@ -102,7 +106,8 @@ class MainActivity : Activity() {
         heading.addView(actionButton("◐", false) { switchTheme() }, LinearLayout.LayoutParams(dp(42), dp(38)))
         heading.addView(actionButton("⚙", false) { showSettings() }, LinearLayout.LayoutParams(dp(42), dp(38)))
         root.addView(heading)
-        root.addView(text(tr("Умный расчёт — максимум выгоды"), 11, false, muted))
+        val tagline = text(tr("Умный расчёт — максимум выгоды"), 11, false, muted)
+        root.addView(tagline)
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(7), 0, dp(5)) }
         tabs.addView(tabButton(tr("СРАВНЕНИЕ"), 0), LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(4) })
         tabs.addView(tabButton(tr("СКИДКА"), 1), LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(4) })
@@ -145,8 +150,53 @@ class MainActivity : Activity() {
         root.addView(historyPanel, LinearLayout.LayoutParams(-1, dp(116)).apply { topMargin = dp(5) })
         buildBottomBar()
         setContentView(root)
-        // adjustResize уменьшает рабочую область над клавиатурой.
-        // Не перестраиваем карточки при появлении клавиатуры: сохраняем обычный вид списка.
+        // При открытии клавиатуры поднимаем верхние блоки и карточки:
+        // нижняя граница карточки совмещается с верхним краем клавиатуры.
+        // Журнал и нижняя панель остаются на исходных координатах.
+        root.clipChildren = false
+        root.clipToPadding = false
+        workArea.clipChildren = false
+        workArea.clipToPadding = false
+        if (::horizontalCards.isInitialized) {
+            horizontalCards.clipChildren = false
+            horizontalCards.clipToPadding = false
+        }
+        if (::verticalCards.isInitialized) {
+            verticalCards.clipChildren = false
+            verticalCards.clipToPadding = false
+        }
+        keyboardShiftViews = listOf(heading, tagline, tabs, resultBox)
+        keyboardShiftUnitRow = if (::unitRowView.isInitialized) unitRowView else null
+        keyboardShiftCards = if (::productStrip.isInitialized) productStrip else null
+        keyboardShiftApplied = 0f
+        root.viewTreeObserver.addOnGlobalLayoutListener {
+            updateKeyboardCardPosition(root)
+        }
+    }
+
+    private fun updateKeyboardCardPosition(container: View) {
+        if (!container.isAttachedToWindow) return
+        val visible = Rect()
+        container.getWindowVisibleDisplayFrame(visible)
+        val fullHeight = container.rootView.height
+        val keyboardHeight = fullHeight - visible.bottom
+        val keyboardVisible = keyboardHeight > dp(140)
+        val cards = keyboardShiftCards
+        val firstCard = products.firstOrNull()?.card
+        val shift = if (keyboardVisible && currentTab == 0 && cards != null && firstCard != null) {
+            val cardLocation = IntArray(2)
+            firstCard.getLocationOnScreen(cardLocation)
+            val cardBottom = cardLocation[1] + firstCard.height
+            (cardBottom - visible.bottom).coerceAtLeast(0).toFloat()
+        } else 0f
+
+        val delta = shift - keyboardShiftApplied
+        if (delta != 0f) {
+            keyboardShiftViews.forEach { it.translationY -= delta }
+            keyboardShiftUnitRow?.translationY = (keyboardShiftUnitRow?.translationY ?: 0f) - delta
+            cards?.translationY = (cards?.translationY ?: 0f) - delta
+            keyboardShiftApplied = shift
+        }
     }
 
     private fun buildComparison() {
