@@ -42,6 +42,7 @@ class MainActivity : Activity() {
     private lateinit var bottomBar: LinearLayout
     private lateinit var unitRowView: LinearLayout
     private val productFieldScrolls = mutableListOf<ScrollView>()
+    private var editingProductCard: LinearLayout? = null
     private lateinit var historyButton: Button
     private lateinit var unitSpinner: Spinner
     private lateinit var horizontalCards: HorizontalScrollView
@@ -149,19 +150,76 @@ class MainActivity : Activity() {
             val visible = Rect()
             root.getWindowVisibleDisplayFrame(visible)
             val keyboardVisible = root.rootView.height - visible.bottom > dp(180)
-            if (root.childCount >= 7) {
+            applyProductEditingMode(keyboardVisible, visible)
+            if (currentTab == 1) {
                 root.getChildAt(0).visibility = if (keyboardVisible) View.GONE else View.VISIBLE
                 root.getChildAt(1).visibility = if (keyboardVisible) View.GONE else View.VISIBLE
                 root.getChildAt(2).visibility = if (keyboardVisible) View.GONE else View.VISIBLE
                 resultBox.visibility = if (keyboardVisible) View.GONE else View.VISIBLE
                 historyPanel.visibility = if (keyboardVisible) View.GONE else if (historyOpen) View.VISIBLE else View.GONE
                 bottomBar.visibility = if (keyboardVisible) View.GONE else View.VISIBLE
-                unitRowView.visibility = if (keyboardVisible) View.GONE else View.VISIBLE
             }
+        }
+    }
+
+    private fun applyProductEditingMode(keyboardVisible: Boolean, visible: Rect) {
+        if (currentTab != 0 || !::workArea.isInitialized || !::horizontalCards.isInitialized) return
+        val editing = keyboardVisible && editingProductCard != null
+        val card = editingProductCard
+        root.getChildAt(0).visibility = if (editing) View.GONE else View.VISIBLE
+        root.getChildAt(1).visibility = if (editing) View.GONE else View.VISIBLE
+        root.getChildAt(2).visibility = if (editing) View.GONE else View.VISIBLE
+        resultBox.visibility = if (editing) View.GONE else View.VISIBLE
+        historyPanel.visibility = if (editing || keyboardVisible) View.GONE else if (historyOpen) View.VISIBLE else View.GONE
+        bottomBar.visibility = if (editing || keyboardVisible) View.GONE else View.VISIBLE
+        unitRowView.visibility = if (editing || keyboardVisible) View.GONE else View.VISIBLE
+        pagerControls.visibility = if (editing || keyboardVisible) View.GONE else View.VISIBLE
+
+        if (editing && card != null) {
+            productStrip.orientation = LinearLayout.VERTICAL
+            products.forEach { product ->
+                val selected = product.card === card
+                product.card.visibility = if (selected) View.VISIBLE else View.GONE
+                val lp = product.card.layoutParams as? LinearLayout.LayoutParams
+                if (lp != null) {
+                    lp.width = if (selected) ViewGroup.LayoutParams.MATCH_PARENT else dp(1)
+                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+                    lp.rightMargin = 0
+                    lp.bottomMargin = 0
+                    product.card.layoutParams = lp
+                }
+            }
+            horizontalCards.isFillViewport = true
+            horizontalCards.isHorizontalScrollBarEnabled = false
+            val available = (visible.bottom - visible.top - dp(18)).coerceAtLeast(dp(130))
+            val fields = card.getChildAt(3) as? ScrollView
+            fields?.let {
+                val h = (available - dp(58)).coerceAtLeast(dp(120))
+                if (it.layoutParams.height != h) {
+                    it.layoutParams.height = h
+                    it.requestLayout()
+                }
+            }
+            horizontalCards.post { horizontalCards.scrollTo(0, 0) }
+        } else {
+            editingProductCard = if (keyboardVisible) card else null
+            productStrip.orientation = LinearLayout.HORIZONTAL
+            products.forEach { product ->
+                product.card.visibility = View.VISIBLE
+                val lp = product.card.layoutParams as? LinearLayout.LayoutParams
+                if (lp != null) {
+                    lp.width = dp((resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 58)
+                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    lp.rightMargin = dp(8)
+                    lp.bottomMargin = 0
+                    product.card.layoutParams = lp
+                }
+            }
+            horizontalCards.isFillViewport = false
+            horizontalCards.isHorizontalScrollBarEnabled = true
             productFieldScrolls.forEach { scroll ->
-                val h = if (keyboardVisible) (visible.bottom - visible.top - dp(105)).coerceAtLeast(dp(95)) else dp(190)
-                if (scroll.layoutParams.height != h) {
-                    scroll.layoutParams.height = h
+                if (scroll.layoutParams.height != dp(190)) {
+                    scroll.layoutParams.height = dp(190)
                     scroll.requestLayout()
                 }
             }
@@ -273,8 +331,12 @@ class MainActivity : Activity() {
         // При открытии клавиатуры автоматически прокручиваем карточку к активному полю.
         listOf(name, price, amount).forEach { input ->
             input.setOnFocusChangeListener { focusedView, hasFocus ->
-                if (hasFocus) focusedView.post {
-                    focusedView.requestRectangleOnScreen(Rect(0, 0, focusedView.width, focusedView.height), true)
+                if (hasFocus) {
+                    editingProductCard = card
+                    root.post {
+                        applyProductEditingMode(true, Rect().also { root.getWindowVisibleDisplayFrame(it) })
+                        focusedView.requestRectangleOnScreen(Rect(0, 0, focusedView.width, focusedView.height), true)
+                    }
                 }
             }
         }
