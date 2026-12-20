@@ -144,7 +144,7 @@ class MainActivity : Activity() {
             }
         }
         unitRow.addView(unitSpinner, LinearLayout.LayoutParams(0, dp(44), 0.85f)); workArea.addView(unitRow, match())
-        allProductsMode = prefs.getBoolean("all_products_mode", false)
+        allProductsMode = false
         productStrip = LinearLayout(this).apply { orientation = if (allProductsMode) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
         horizontalCards = HorizontalScrollView(this).apply { isFillViewport = false; isHorizontalScrollBarEnabled = true }
         verticalCards = ScrollView(this).apply { isFillViewport = false; isVerticalScrollBarEnabled = true }
@@ -173,7 +173,6 @@ class MainActivity : Activity() {
         verticalCards.visibility = if (allProductsMode) View.VISIBLE else View.GONE
         horizontalCards.visibility = if (allProductsMode) View.GONE else View.VISIBLE
         if (::pagerControls.isInitialized) pagerControls.visibility = if (allProductsMode) View.GONE else View.VISIBLE
-        if (::modeButton.isInitialized) modeButton.text = tr(if (allProductsMode) "ТАБЛИЦА" else "СТРАНИЧНЫЙ")
      }
     private fun buildDiscount() {
         workArea.addView(text(tr("РАСЧЁТ СКИДКИ"), 12, true, muted))
@@ -279,20 +278,15 @@ class MainActivity : Activity() {
 
     private fun buildBottomBar() {
         val bar = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2), dp(5), dp(2), dp(2)); background = rounded(bg, bg, 0) }
+        val actionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val calculate = actionButton(tr("РАССЧИТАТЬ"), true) { if (currentTab == 0) compareProducts() else calculateDiscount() }
         calculate.textSize = 18f
-        bar.addView(calculate, LinearLayout.LayoutParams(-1, dp(62)).apply { leftMargin = dp(8); rightMargin = dp(8); bottomMargin = dp(4) })
+        actionRow.addView(calculate, LinearLayout.LayoutParams(0, dp(62), 2f).apply { rightMargin = dp(5) })
         if (currentTab == 0) {
-            val clearRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            modeButton = actionButton(tr(if (allProductsMode) "ТАБЛИЦА" else "СТРАНИЧНЫЙ"), false) {
-                allProductsMode = !allProductsMode
-                prefs.edit().putBoolean("all_products_mode", allProductsMode).apply()
-                switchProductDisplay()
-            }
-            clearRow.addView(modeButton, LinearLayout.LayoutParams(0, dp(38), 1f).apply { rightMargin = dp(5) })
-            clearRow.addView(actionButton("↺  " + tr("ОЧИСТИТЬ"), false) { clearComparison() }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { leftMargin = dp(5) })
-            bar.addView(clearRow, LinearLayout.LayoutParams(-1, dp(42)).apply { bottomMargin = dp(3) })
+            // Очистка занимает примерно половину ширины кнопки расчёта.
+            actionRow.addView(actionButton("↺  " + tr("ОЧИСТИТЬ"), false) { clearComparison() }, LinearLayout.LayoutParams(0, dp(62), 1f).apply { leftMargin = dp(5) })
         }
+        bar.addView(actionRow, LinearLayout.LayoutParams(-1, dp(62)).apply { leftMargin = dp(8); rightMargin = dp(8); bottomMargin = dp(4) })
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         historyButton = actionButton("▤  " + tr("ЖУРНАЛ"), false) { toggleHistory() }
         row.addView(historyButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
