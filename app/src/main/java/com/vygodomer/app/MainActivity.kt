@@ -446,17 +446,17 @@ class MainActivity : Activity() {
         }
         bestHeader.addView(text(tr("ЛУЧШИЙ ВЫБОР") + " · ${sorted.first().first}", 14, true, green),
             LinearLayout.LayoutParams(0, dp(34), 1f))
-        val toggle = actionButton(if (chartMode) "☷" else "▥", false) {
+        val toggle = actionButton("📊", false) {
             chartMode = !chartMode
             prefs.edit().putBoolean("best_choice_chart", chartMode).apply()
             renderComparison(lastComparison)
         }.apply {
-            textSize = 17f
+            textSize = 20f
             contentDescription = tr(if (chartMode) "Показать список" else "Показать график")
         }
         bestHeader.addView(toggle, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
-        val saveChart = actionButton("↓", false) { saveBestChoiceChart() }.apply {
-            textSize = 18f
+        val saveChart = actionButton("💾", false) { saveBestChoiceChart() }.apply {
+            textSize = 20f
             contentDescription = tr("Сохранить график")
         }
         bestHeader.addView(saveChart, LinearLayout.LayoutParams(dp(34), dp(30)))
