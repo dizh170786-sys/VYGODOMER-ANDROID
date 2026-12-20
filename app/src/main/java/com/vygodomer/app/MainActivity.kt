@@ -3,8 +3,17 @@ package com.vygodomer.app
 import android.app.Activity
 import android.app.AlertDialog
 import android.os.Bundle
+import android.os.Build
+import android.os.Environment
+import android.content.ContentValues
+import android.provider.MediaStore
+import java.io.File
+import java.io.FileOutputStream
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -42,6 +51,8 @@ class MainActivity : Activity() {
     private var currentTab = 0
     private var historyOpen = false
     private var resultPlain = ""
+    private var chartMode = false
+    private var lastComparison = emptyList<Pair<String, Double>>()
     private val prefs by lazy { getSharedPreferences("vygodomer_history", Context.MODE_PRIVATE) }
     private var darkTheme = false
     private var themeIndex = 0
@@ -99,6 +110,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(9), dp(12), dp(9))
             background = rounded(panel, panel2, 14)
         }
+        chartMode = prefs.getBoolean("best_choice_chart", false)
         val stored = prefs.getString(if (currentTab == 0) "last_result" else "last_discount_result", "") ?: ""
         resultBox.addView(text(stored.ifBlank { tr("Результат появится здесь после расчёта.") }, 14, true, if (stored.isBlank()) muted else green))
         root.addView(resultBox, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) })
@@ -315,67 +327,185 @@ class MainActivity : Activity() {
     // при запуске приложения и восстановлении записи из журнала.
     private fun renderComparison(sorted: List<Pair<String, Double>>) {
         if (sorted.isEmpty()) return
+        lastComparison = sorted.toList()
         val unitIndex = if (::unitSpinner.isInitialized) unitSpinner.selectedItemPosition.coerceIn(units.indices) else prefs.getInt("unit", 0).coerceIn(units.indices)
         val unit = localizedUnits()[unitIndex].substringAfter("(").substringBefore(")")
         val min = sorted.first().second
         val max = sorted.last().second
         resultBox.removeAllViews()
-        resultBox.addView(text(tr("ЛУЧШИЙ ВЫБОР") + " · ${sorted.first().first}", 15, true, green))
 
-        // Таблица имеет собственную прокрутку и не вытесняет карточки ввода
-        // при большом количестве товаров на небольшом экране.
-        val tableScroll = ScrollView(this).apply {
-            isFillViewport = false
-            isVerticalScrollBarEnabled = true
-        }
-        val table = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        tableScroll.addView(table)
-        val tableHeader = LinearLayout(this).apply {
+        val bestHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(5), dp(8), dp(5))
-            background = rounded(panel2, panel2, 7)
         }
-        tableHeader.addView(text(tr("ТОВАР"), 9, true, muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
-        tableHeader.addView(text(tr("ЦЕНА ЗА 1"), 9, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        tableHeader.addView(text(tr("ОЦЕНКА"), 9, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
-        table.addView(tableHeader, match().apply { bottomMargin = dp(3) })
+        bestHeader.addView(text(tr("ЛУЧШИЙ ВЫБОР") + " · ${sorted.first().first}", 14, true, green),
+            LinearLayout.LayoutParams(0, dp(34), 1f))
+        val toggle = actionButton(if (chartMode) "☷" else "▥", false) {
+            chartMode = !chartMode
+            prefs.edit().putBoolean("best_choice_chart", chartMode).apply()
+            renderComparison(lastComparison)
+        }.apply {
+            textSize = 17f
+            contentDescription = tr(if (chartMode) "Показать список" else "Показать график")
+        }
+        bestHeader.addView(toggle, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
+        val saveChart = actionButton("↓", false) { saveBestChoiceChart() }.apply {
+            textSize = 18f
+            contentDescription = tr("Сохранить график")
+        }
+        bestHeader.addView(saveChart, LinearLayout.LayoutParams(dp(34), dp(30)))
+        resultBox.addView(bestHeader)
 
-        sorted.forEachIndexed { index, item ->
-            val ratio = if (max == min) 0.0 else (item.second - min) / (max - min)
-            // Многоцветная шкала выгодности: зелёный → салатовый → жёлтый → оранжевый → красный.
-            val palette = intArrayOf(
-                Color.rgb(20, 145, 75),
-                Color.rgb(125, 185, 65),
-                Color.rgb(220, 185, 45),
-                Color.rgb(235, 130, 45),
-                Color.rgb(190, 55, 55)
-            )
-            val scaled = ratio.coerceIn(0.0, 1.0) * (palette.size - 1)
-            val segment = scaled.toInt().coerceAtMost(palette.size - 2)
-            val color = interpolate(palette[segment], palette[segment + 1], scaled - segment)
-            val mark = when {
-                max == min -> "★"
-                index == 0 -> "★"
-                index == sorted.lastIndex -> "▲"
-                else -> "●"
+        if (chartMode) {
+            val chart = createBestChoiceChart(sorted)
+            val chartScroll = HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = true
+                isFillViewport = false
+                addView(chart, HorizontalScrollView.LayoutParams(
+                    maxOf(dp(300), dp(sorted.size * 82)), dp(158)))
             }
-            val row = LinearLayout(this).apply {
+            resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, dp(158)).apply { topMargin = dp(3) })
+        } else {
+            val tableScroll = ScrollView(this).apply {
+                isFillViewport = false
+                isVerticalScrollBarEnabled = true
+            }
+            val table = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            tableScroll.addView(table)
+            val tableHeader = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(8), dp(6), dp(8), dp(6))
-                background = rounded(color, color, 7)
+                setPadding(dp(8), dp(5), dp(8), dp(5))
+                background = rounded(panel2, panel2, 7)
             }
-            row.addView(text(item.first, 11, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
-            row.addView(text(money(item.second), 12, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(text(mark, 13, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
-            table.addView(row, match().apply { bottomMargin = dp(3) })
+            tableHeader.addView(text(tr("ТОВАР"), 9, true, muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
+            tableHeader.addView(text(tr("ЦЕНА ЗА 1"), 9, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            tableHeader.addView(text(tr("ОЦЕНКА"), 9, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
+            table.addView(tableHeader, match().apply { bottomMargin = dp(3) })
+
+            sorted.forEachIndexed { index, item ->
+                val color = bestChoiceColor(index, sorted.size)
+                val mark = when {
+                    max == min -> "★"
+                    index == 0 -> "★"
+                    index == sorted.lastIndex -> "▲"
+                    else -> "●"
+                }
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(8), dp(6), dp(8), dp(6))
+                    background = rounded(color, color, 7)
+                }
+                row.addView(text(item.first, 11, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
+                row.addView(text(money(item.second), 12, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                row.addView(text(mark, 13, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
+                table.addView(row, match().apply { bottomMargin = dp(3) })
+            }
+            resultBox.addView(tableScroll, LinearLayout.LayoutParams(-1, dp(92)).apply { topMargin = dp(4) })
         }
-        resultBox.addView(tableScroll, LinearLayout.LayoutParams(-1, dp(92)).apply { topMargin = dp(4) })
         resultBox.addView(text(tr("Цена за 1") + " $unit · " + tr("разница") + ": ${money(max - min)}", 10, false, muted))
         resultPlain = tr("Самый выгодный") + ": ${sorted.first().first}\n" +
             sorted.joinToString("\n") { "${it.first}: ${money(it.second)} " + tr("за 1") + " $unit" } +
             "\n" + tr("Разница") + ": ${money(max - min)}"
+    }
+
+    private fun bestChoiceColor(index: Int, count: Int): Int {
+        val palette = intArrayOf(
+            Color.rgb(20, 145, 75),
+            Color.rgb(125, 185, 65),
+            Color.rgb(220, 185, 45),
+            Color.rgb(235, 130, 45),
+            Color.rgb(190, 55, 55)
+        )
+        if (count <= 1) return palette[0]
+        val scaled = (index.toDouble() / (count - 1)) * (palette.size - 1)
+        val segment = scaled.toInt().coerceAtMost(palette.size - 2)
+        return interpolate(palette[segment], palette[segment + 1], scaled - segment)
+    }
+
+    private fun createBestChoiceChart(items: List<Pair<String, Double>>): View {
+        val maxValue = items.maxOfOrNull { it.second }?.coerceAtLeast(0.000001) ?: 1.0
+        return object : View(this) {
+            private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = white
+                textSize = dp(10).toFloat()
+                textAlign = Paint.Align.CENTER
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = muted
+                strokeWidth = dp(1).toFloat()
+            }
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                val baseline = height - dp(34).toFloat()
+                val topLimit = dp(28).toFloat()
+                canvas.drawLine(dp(8).toFloat(), baseline, width - dp(8).toFloat(), baseline, linePaint)
+                val slot = width.toFloat() / items.size.coerceAtLeast(1)
+                val barWidth = (slot * 0.52f).coerceAtLeast(dp(18).toFloat())
+                items.forEachIndexed { index, item ->
+                    val center = slot * (index + 0.5f)
+                    val barHeight = ((baseline - topLimit) * (item.second / maxValue).toFloat()).coerceAtLeast(dp(5).toFloat())
+                    val rect = android.graphics.RectF(center - barWidth / 2f, baseline - barHeight, center + barWidth / 2f, baseline)
+                    barPaint.color = bestChoiceColor(index, items.size)
+                    canvas.drawRoundRect(rect, dp(5).toFloat(), dp(5).toFloat(), barPaint)
+                    textPaint.textSize = dp(9).toFloat()
+                    canvas.drawText(money(item.second), center, (baseline - barHeight - dp(6)).coerceAtLeast(dp(12).toFloat()), textPaint)
+                    val label = if (item.first.length > 10) item.first.take(9) + "…" else item.first
+                    textPaint.textSize = dp(9).toFloat()
+                    canvas.drawText(label, center, height - dp(12).toFloat(), textPaint)
+                }
+            }
+        }.apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            contentDescription = tr("Столбчатый график сравнения цен товаров")
+        }
+    }
+
+    private fun saveBestChoiceChart() {
+        if (lastComparison.size < 2) {
+            toast(tr("Сначала рассчитай сравнение товаров."))
+            return
+        }
+        try {
+            val chartWidth = maxOf(dp(360), dp(lastComparison.size * 100))
+            val chartView = createBestChoiceChart(lastComparison)
+            val widthSpec = View.MeasureSpec.makeMeasureSpec(chartWidth, View.MeasureSpec.EXACTLY)
+            val heightSpec = View.MeasureSpec.makeMeasureSpec(dp(190), View.MeasureSpec.EXACTLY)
+            chartView.measure(widthSpec, heightSpec)
+            chartView.layout(0, 0, chartWidth, dp(190))
+            val bitmap = Bitmap.createBitmap(chartWidth, dp(190), Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(if (darkTheme) bg else Color.WHITE)
+            chartView.draw(canvas)
+
+            val fileName = "Vygodomer_chart_${System.currentTimeMillis()}.png"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Выгодомер")
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+                val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IllegalStateException("Не удалось создать файл")
+                contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    ?: throw IllegalStateException("Не удалось записать файл")
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                contentResolver.update(uri, values, null, null)
+            } else {
+                val folder = File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "Выгодомер")
+                if (!folder.exists()) folder.mkdirs()
+                FileOutputStream(File(folder, fileName)).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+            bitmap.recycle()
+            toast(tr("График сохранён в папку «Изображения/Выгодомер»."))
+        } catch (e: Exception) {
+            toast(tr("Не удалось сохранить график.") + " " + (e.message ?: ""))
+        }
     }
 
     private fun calculateDiscount() {
