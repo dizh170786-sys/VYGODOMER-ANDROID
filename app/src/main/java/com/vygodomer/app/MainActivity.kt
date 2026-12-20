@@ -111,7 +111,7 @@ class MainActivity : Activity() {
     private fun buildComparison() {
         workArea.addView(text("ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ", 10, true, muted))
         unitSpinner = Spinner(this).apply {
-            adapter = themedAdapter(units)
+            adapter = themedAdapter(localizedUnits())
             setSelection(prefs.getInt("unit", 0).coerceIn(units.indices))
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -215,9 +215,9 @@ class MainActivity : Activity() {
             background = rounded(bg, bg, 0)
         }
         val calculate = actionButton(tr("РАССЧИТАТЬ"), true) { if (currentTab == 0) compareProducts() else calculateDiscount() }
-        calculate.textSize = 17f
+        calculate.textSize = 18f
         calculate.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_manage, 0, 0, 0)
-        bar.addView(calculate, LinearLayout.LayoutParams(dp(250), dp(58)).apply { gravity = Gravity.CENTER; bottomMargin = dp(7) })
+        bar.addView(calculate, LinearLayout.LayoutParams(-1, dp(68)).apply { leftMargin = dp(8); rightMargin = dp(8); bottomMargin = dp(7) })
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         historyButton = actionButton(tr("ЖУРНАЛ"), false) { toggleHistory() }
         row.addView(historyButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
@@ -508,6 +508,22 @@ class MainActivity : Activity() {
             white = Color.rgb(30, 55, 40); muted = Color.rgb(78, 103, 87)
             green = Color.rgb(24, 139, 78); greenSoft = Color.rgb(218, 241, 225); blue = Color.rgb(45, 116, 170)
         }
+    }
+
+    private fun localizedUnits(): Array<String> {
+        val all = arrayOf(
+            arrayOf("грами (г)", "кілограм (кг)", "мілілітри (мл)", "літри (л)", "штуки (шт)"),
+            arrayOf("граммы (г)", "килограммы (кг)", "миллилитры (мл)", "литры (л)", "штуки (шт)"),
+            arrayOf("grams (g)", "kilograms (kg)", "milliliters (ml)", "liters (l)", "pieces (pcs)"),
+            arrayOf("gramy (g)", "kilogramy (kg)", "mililitry (ml)", "litry (l)", "sztuki (szt)"),
+            arrayOf("Gramm (g)", "Kilogramm (kg)", "Milliliter (ml)", "Liter (l)", "Stück (St.)"),
+            arrayOf("grammes (g)", "kilogrammes (kg)", "millilitres (ml)", "litres (l)", "pièces (pcs)"),
+            arrayOf("gramos (g)", "kilogramos (kg)", "mililitros (ml)", "litros (l)", "unidades (uds.)"),
+            arrayOf("grammi (g)", "chilogrammi (kg)", "millilitri (ml)", "litri (l)", "pezzi (pz)"),
+            arrayOf("gramas (g)", "quilogramas (kg)", "mililitros (ml)", "litros (l)", "unidades (un.)"),
+            arrayOf("grame (g)", "kilograme (kg)", "mililitri (ml)", "litri (l)", "bucăți (buc)")
+        )
+        return all.getOrElse(languageIndex) { all[1] }
     }
 
     private fun themedAdapter(values: Array<String>): ArrayAdapter<String> = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, values) {
