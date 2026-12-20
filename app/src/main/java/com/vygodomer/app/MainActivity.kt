@@ -71,10 +71,13 @@ class MainActivity : Activity() {
             setBackgroundColor(bg)
         }
         val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        heading.addView(text("КАЛЬКУЛЯТОР ТОВАРОВ", 19, true, white), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        heading.background = rounded(Color.rgb(18, 105, 67), Color.rgb(18, 105, 67), 14)
+        heading.setPadding(dp(10), dp(5), dp(6), dp(5))
+        heading.addView(text(tr("КАЛЬКУЛЯТОР ТОВАРОВ"), 17, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        heading.addView(actionButton("◐", false) { switchTheme() }, LinearLayout.LayoutParams(dp(42), dp(38)))
         heading.addView(actionButton("⚙", false) { showSettings() }, LinearLayout.LayoutParams(dp(42), dp(38)))
         root.addView(heading)
-        root.addView(text("Сравнивай цены. Находи настоящую выгоду.", 11, false, muted))
+        root.addView(text(tr("Умный расчёт — максимум выгоды"), 11, false, muted))
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(7), 0, dp(5)) }
         tabs.addView(tabButton("СРАВНЕНИЕ", 0), LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(4) })
         tabs.addView(tabButton("СКИДКА", 1), LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(4) })
@@ -108,7 +111,7 @@ class MainActivity : Activity() {
     private fun buildComparison() {
         workArea.addView(text("ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ", 10, true, muted))
         unitSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, units).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            adapter = themedAdapter(units)
             setSelection(prefs.getInt("unit", 0).coerceIn(units.indices))
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -208,28 +211,24 @@ class MainActivity : Activity() {
     private fun buildBottomBar() {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(6), 0, 0)
+            setPadding(dp(2), dp(7), dp(2), dp(2))
             background = rounded(bg, bg, 0)
         }
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        historyButton = actionButton("ИСТОРИЯ", false) { toggleHistory() }
-        top.addView(historyButton, LinearLayout.LayoutParams(0, dp(43), 1f).apply { rightMargin = dp(4) })
-        if (currentTab == 0) {
-            top.addView(actionButton("+ ТОВАР", false) {
-                addProduct("Товар ${products.size + 1}", "", "")
-                val hs = workArea.getChildAt(2) as? HorizontalScrollView
-                hs?.post { hs.fullScroll(View.FOCUS_RIGHT) }
-                persistProducts()
-            }, LinearLayout.LayoutParams(0, dp(43), 1f).apply { leftMargin = dp(4) })
-        } else {
-            top.addView(actionButton("РАССЧИТАТЬ", true) { calculateDiscount() }, LinearLayout.LayoutParams(0, dp(43), 1f).apply { leftMargin = dp(4) })
-        }
-        bar.addView(top)
-        val bottom = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        bottom.addView(actionButton("ОЧИСТИТЬ", false) { if (currentTab == 0) clearComparison() else clearDiscount() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
-        if (currentTab == 0) bottom.addView(actionButton("СРАВНИТЬ", true) { compareProducts() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
-        else bottom.addView(actionButton("СОХРАНИТЬ ПОЛЯ", false) { persistDiscount(); toast("Введённые значения сохранены.") }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
-        bar.addView(bottom)
+        val calculate = actionButton(tr("РАССЧИТАТЬ"), true) { if (currentTab == 0) compareProducts() else calculateDiscount() }
+        calculate.textSize = 17f
+        calculate.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_manage, 0, 0, 0)
+        bar.addView(calculate, LinearLayout.LayoutParams(dp(250), dp(58)).apply { gravity = Gravity.CENTER; bottomMargin = dp(7) })
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        historyButton = actionButton(tr("ЖУРНАЛ"), false) { toggleHistory() }
+        row.addView(historyButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
+        if (currentTab == 0) row.addView(actionButton(tr("ДОБАВИТЬ ТОВАР"), false) {
+            addProduct("Товар ${products.size + 1}", "", "")
+            val hs = workArea.getChildAt(2) as? HorizontalScrollView
+            hs?.post { hs.fullScroll(View.FOCUS_RIGHT) }
+            persistProducts()
+        }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
+        else row.addView(actionButton(tr("СОХРАНИТЬ ПОЛЯ"), false) { persistDiscount(); toast(tr("Введённые значения сохранены.")) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
+        bar.addView(row)
         root.addView(bar)
     }
 
@@ -468,31 +467,27 @@ class MainActivity : Activity() {
 
 
     private fun showSettings() {
-        val languages = arrayOf("Українська", "Русский", "English", "Polski", "Deutsch", "Français", "Español", "Italiano", "Português", "Română")
-        val flags = arrayOf("🇺🇦", "🇷🇺", "🇬🇧", "🇵🇱", "🇩🇪", "🇫🇷", "🇪🇸", "🇮🇹", "🇵🇹", "🇷🇴")
-        val themes = arrayOf("Изумрудная", "Светлая", "Бордовая", "Красная", "Синяя", "Голубая")
-        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(4)) }
-        layout.addView(text("ЯЗЫК ПРИЛОЖЕНИЯ", 11, true, muted))
-        val language = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, languages.indices.map { flags[it] + "  " + languages[it] })
-            setSelection(languageIndex)
-        }
+        val languages = arrayOf("🇺🇦 Українська", "🇷🇺 Русский", "🇬🇧 English", "🇵🇱 Polski", "🇩🇪 Deutsch", "🇫🇷 Français", "🇪🇸 Español", "🇮🇹 Italiano", "🇵🇹 Português", "🇷🇴 Română")
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(4)); setBackgroundColor(panel) }
+        layout.addView(text(tr("ЯЗЫК ПРИЛОЖЕНИЯ"), 12, true, white))
+        val language = Spinner(this).apply { adapter = themedAdapter(languages); setSelection(languageIndex) }
         layout.addView(language, match())
-        layout.addView(text("ЦВЕТОВАЯ СХЕМА", 11, true, muted))
-        val theme = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, themes)
-            setSelection(themeIndex)
+        val mode = actionButton(if (darkTheme) tr("ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ") else tr("СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ"), false) {
+            darkTheme = !darkTheme; prefs.edit().putBoolean("dark_theme", darkTheme).apply(); applyThemeColors()
+            (it as? Button)?.text = if (darkTheme) tr("ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ") else tr("СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ")
         }
-        layout.addView(theme, match())
-        val mode = actionButton(if (darkTheme) "ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ" else "СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ", false) { darkTheme = !darkTheme; prefs.edit().putBoolean("dark_theme", darkTheme).apply(); applyThemeColors() }
         layout.addView(mode, match())
-        AlertDialog.Builder(this).setTitle("Настройки").setView(layout).setPositiveButton("ПРИМЕНИТЬ") { _, _ ->
-            languageIndex = language.selectedItemPosition
-            themeIndex = theme.selectedItemPosition
-            prefs.edit().putInt("language_index", languageIndex).putInt("theme_index", themeIndex).putBoolean("dark_theme", darkTheme).apply()
-            applyThemeColors()
-            buildScreen()
-        }.setNegativeButton("ЗАКРЫТЬ", null).show()
+        val dialog = AlertDialog.Builder(this).setTitle(tr("НАСТРОЙКИ")).setView(layout)
+            .setPositiveButton(tr("ПРИМЕНИТЬ"), null).setNegativeButton(tr("ЗАКРЫТЬ"), null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                languageIndex = language.selectedItemPosition
+                prefs.edit().putInt("language_index", languageIndex).putBoolean("dark_theme", darkTheme).apply()
+                applyThemeColors(); dialog.dismiss(); buildScreen()
+            }
+            dialog.window?.setBackgroundDrawable(rounded(panel, panel2, 16))
+        }
+        dialog.show()
     }
 
     private fun switchTheme() {
@@ -505,23 +500,42 @@ class MainActivity : Activity() {
 
 
     private fun applyThemeColors() {
-        val accents = arrayOf(
-            intArrayOf(Color.rgb(67,220,142), Color.rgb(20,145,88)),
-            intArrayOf(Color.rgb(50,150,100), Color.rgb(20,125,75)),
-            intArrayOf(Color.rgb(221,130,160), Color.rgb(150,45,85)),
-            intArrayOf(Color.rgb(255,125,125), Color.rgb(190,45,55)),
-            intArrayOf(Color.rgb(110,170,245), Color.rgb(40,105,190)),
-            intArrayOf(Color.rgb(90,205,225), Color.rgb(25,145,175))
-        )
         if (darkTheme) {
-            bg = Color.rgb(22,34,48); panel = Color.rgb(34,49,65); panel2 = Color.rgb(43,60,77)
-            white = Color.rgb(235,243,248); muted = Color.rgb(157,176,190)
-            green = accents[themeIndex][0]; greenSoft = Color.rgb(37,91,72); blue = Color.rgb(72,143,205)
+            bg = Color.rgb(20, 38, 32); panel = Color.rgb(29, 54, 44); panel2 = Color.rgb(40, 70, 57)
+            white = Color.rgb(245, 250, 247); muted = Color.rgb(190, 211, 199)
+            green = Color.rgb(68, 205, 132); greenSoft = Color.rgb(35, 91, 62); blue = Color.rgb(80, 155, 210)
         } else {
-            bg = Color.rgb(245,247,249); panel = Color.WHITE; panel2 = Color.rgb(228,235,240)
-            white = Color.rgb(35,51,64); muted = Color.rgb(102,120,133)
-            green = accents[themeIndex][1]; greenSoft = Color.rgb(220,239,228); blue = Color.rgb(48,119,174)
+            bg = Color.rgb(241, 248, 243); panel = Color.WHITE; panel2 = Color.rgb(226, 239, 229)
+            white = Color.rgb(30, 55, 40); muted = Color.rgb(78, 103, 87)
+            green = Color.rgb(24, 139, 78); greenSoft = Color.rgb(218, 241, 225); blue = Color.rgb(45, 116, 170)
         }
+    }
+
+    private fun themedAdapter(values: Array<String>): ArrayAdapter<String> = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, values) {
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val v = super.getView(position, convertView, parent) as TextView
+            v.setTextColor(white); v.textSize = 15f; v.setPadding(dp(10), dp(8), dp(10), dp(8)); v.background = rounded(panel2, panel2, 9)
+            return v
+        }
+        override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val v = super.getDropDownView(position, convertView, parent) as TextView
+            v.setTextColor(white); v.textSize = 15f; v.setPadding(dp(12), dp(12), dp(12), dp(12)); v.setBackgroundColor(panel)
+            return v
+        }
+    }.also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+
+    private fun tr(value: String): String {
+        val uk = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "КАЛЬКУЛЯТОР ТОВАРІВ", "Умный расчёт — максимум выгоды" to "Розумний розрахунок — максимум вигоди", "РАССЧИТАТЬ" to "РОЗРАХУВАТИ", "ЖУРНАЛ" to "ЖУРНАЛ", "ДОБАВИТЬ ТОВАР" to "ДОДАТИ ТОВАР", "ЯЗЫК ПРИЛОЖЕНИЯ" to "МОВА ЗАСТОСУНКУ", "НАСТРОЙКИ" to "НАЛАШТУВАННЯ", "ПРИМЕНИТЬ" to "ЗАСТОСУВАТИ", "ЗАКРЫТЬ" to "ЗАКРИТИ", "ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ" to "ТЕМНА ТЕМА · НАТИСНИ ДЛЯ СВІТЛОЇ", "СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ" to "СВІТЛА ТЕМА · НАТИСНИ ДЛЯ ТЕМНОЇ", "СОХРАНИТЬ ПОЛЯ" to "ЗБЕРЕГТИ ПОЛЯ", "Введённые значения сохранены." to "Введені значення збережено.")
+        val en = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "PRODUCT CALCULATOR", "Умный расчёт — максимум выгоды" to "Smart calculations — maximum value", "РАССЧИТАТЬ" to "CALCULATE", "ЖУРНАЛ" to "HISTORY", "ДОБАВИТЬ ТОВАР" to "ADD PRODUCT", "ЯЗЫК ПРИЛОЖЕНИЯ" to "APP LANGUAGE", "НАСТРОЙКИ" to "SETTINGS", "ПРИМЕНИТЬ" to "APPLY", "ЗАКРЫТЬ" to "CLOSE", "ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ" to "DARK MODE · TAP FOR LIGHT", "СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ" to "LIGHT MODE · TAP FOR DARK", "СОХРАНИТЬ ПОЛЯ" to "SAVE FIELDS", "Введённые значения сохранены." to "Values saved.")
+        val pl = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "KALKULATOR PRODUKTÓW", "Умный расчёт — максимум выгоды" to "Mądre obliczenia — maksymalne korzyści", "РАССЧИТАТЬ" to "OBLICZ", "ЖУРНАЛ" to "HISTORIA", "ДОБАВИТЬ ТОВАР" to "DODAJ PRODUKT", "ЯЗЫК ПРИЛОЖЕНИЯ" to "JĘZYK APLIKACJI", "НАСТРОЙКИ" to "USTAWIENIA", "ПРИМЕНИТЬ" to "ZASTOSUJ", "ЗАКРЫТЬ" to "ZAMKNIJ", "СОХРАНИТЬ ПОЛЯ" to "ZAPISZ POLA")
+        val de = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "PRODUKTRECHNER", "Умный расчёт — максимум выгоды" to "Clever rechnen — mehr sparen", "РАССЧИТАТЬ" to "BERECHNEN", "ЖУРНАЛ" to "VERLAUF", "ДОБАВИТЬ ТОВАР" to "PRODUKT HINZUFÜGEN", "ЯЗЫК ПРИЛОЖЕНИЯ" to "APP-SPRACHE", "НАСТРОЙКИ" to "EINSTELLUNGEN", "ПРИМЕНИТЬ" to "ANWENDEN", "ЗАКРЫТЬ" to "SCHLIESSEN", "СОХРАНИТЬ ПОЛЯ" to "FELDER SPEICHERN")
+        val fr = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCULATEUR DE PRODUITS", "Умный расчёт — максимум выгоды" to "Calcul intelligent — économies maximales", "РАССЧИТАТЬ" to "CALCULER", "ЖУРНАЛ" to "HISTORIQUE", "ДОБАВИТЬ ТОВАР" to "AJOUTER UN PRODUIT", "ЯЗЫК ПРИЛОЖЕНИЯ" to "LANGUE DE L’APPLICATION", "НАСТРОЙКИ" to "PARAMÈTRES", "ПРИМЕНИТЬ" to "APPLIQUER", "ЗАКРЫТЬ" to "FERMER", "СОХРАНИТЬ ПОЛЯ" to "ENREGISTRER")
+        val es = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCULADORA DE PRODUCTOS", "Умный расчёт — максимум выгоды" to "Cálculo inteligente — máximo ahorro", "РАССЧИТАТЬ" to "CALCULAR", "ЖУРНАЛ" to "HISTORIAL", "ДОБАВИТЬ ТОВАР" to "AÑADIR PRODUCTO", "ЯЗЫК ПРИЛОЖЕНИЯ" to "IDIOMA DE LA APP", "НАСТРОЙКИ" to "AJUSTES", "ПРИМЕНИТЬ" to "APLICAR", "ЗАКРЫТЬ" to "CERRAR", "СОХРАНИТЬ ПОЛЯ" to "GUARDAR CAMPOS")
+        val it = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCOLATORE PRODOTTI", "Умный расчёт — максимум выгоды" to "Calcolo intelligente — massimo risparmio", "РАССЧИТАТЬ" to "CALCOLA", "ЖУРНАЛ" to "CRONOLOGIA", "ДОБАВИТЬ ТОВАР" to "AGGIUNGI PRODOTTO", "ЯЗЫК ПРИЛОЖЕНИЯ" to "LINGUA APP", "НАСТРОЙКИ" to "IMPOSTAZIONI", "ПРИМЕНИТЬ" to "APPLICA", "ЗАКРЫТЬ" to "CHIUDI", "СОХРАНИТЬ ПОЛЯ" to "SALVA CAMPI")
+        val pt = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCULADORA DE PRODUTOS", "Умный расчёт — максимум выгоды" to "Cálculo inteligente — máxima economia", "РАССЧИТАТЬ" to "CALCULAR", "ЖУРНАЛ" to "HISTÓRICO", "ДОБАВИТЬ ТОВАР" to "ADICIONAR PRODUTO", "ЯЗЫК ПРИЛОЖЕНИЯ" to "IDIOMA DA APP", "НАСТРОЙКИ" to "DEFINIÇÕES", "ПРИМЕНИТЬ" to "APLICAR", "ЗАКРЫТЬ" to "FECHAR", "СОХРАНИТЬ ПОЛЯ" to "GUARDAR CAMPOS")
+        val ro = mapOf("КАЛЬКУЛЯТОР ТОВАРОВ" to "CALCULATOR PRODUSE", "Умный расчёт — максимум выгоды" to "Calcul inteligent — economie maximă", "РАССЧИТАТЬ" to "CALCULEAZĂ", "ЖУРНАЛ" to "ISTORIC", "ДОБАВИТЬ ТОВАР" to "ADAUGĂ PRODUS", "ЯЗЫК ПРИЛОЖЕНИЯ" to "LIMBA APLICAȚIEI", "НАСТРОЙКИ" to "SETĂRI", "ПРИМЕНИТЬ" to "APLICĂ", "ЗАКРЫТЬ" to "ÎNCHIDE", "СОХРАНИТЬ ПОЛЯ" to "SALVEAZĂ CÂMPURILE")
+        val maps = arrayOf(uk, emptyMap(), en, pl, de, fr, es, it, pt, ro)
+        return maps.getOrNull(languageIndex)?.get(value) ?: value
     }
 
     private fun rounded(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
