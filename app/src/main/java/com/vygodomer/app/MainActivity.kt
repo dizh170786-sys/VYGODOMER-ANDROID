@@ -349,12 +349,18 @@ class MainActivity : Activity() {
             setSingleLine(false)
             hint = tr("Комментарий к этому расчёту")
         }
-        AlertDialog.Builder(this).setTitle(tr("Комментарий к расчёту")).setView(input)
-            .setPositiveButton("СОХРАНИТЬ") { _, _ ->
+        val dialog = AlertDialog.Builder(this).setTitle(tr("Комментарий к расчёту")).setView(input)
+            .setPositiveButton(tr("СОХРАНИТЬ")) { _, _ ->
                 obj.put("comment", input.text.toString().trim())
                 writeHistoryArray(arr, obj)
                 populateHistory()
-            }.setNegativeButton(tr("ОТМЕНА"), null).show()
+            }.setNegativeButton(tr("ОТМЕНА"), null).create()
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(rounded(panel, panel2, 14))
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(green)
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(white)
+        }
+        dialog.show()
     }
 
     private fun writeHistoryArray(arr: JSONArray, changed: JSONObject) {
@@ -479,6 +485,8 @@ class MainActivity : Activity() {
         val dialog = AlertDialog.Builder(this).setTitle(tr("НАСТРОЙКИ")).setView(layout)
             .setPositiveButton(tr("ПРИМЕНИТЬ"), null).setNegativeButton(tr("ЗАКРЫТЬ"), null).create()
         dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(green)
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(white)
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 languageIndex = language.selectedItemPosition
                 prefs.edit().putInt("language_index", languageIndex).putBoolean("dark_theme", darkTheme).apply()
