@@ -32,6 +32,8 @@ class MainActivity : Activity() {
     private lateinit var unitSpinner: Spinner
     private lateinit var horizontalCards: HorizontalScrollView
     private lateinit var verticalCards: ScrollView
+    private lateinit var modeButton: Button
+    private lateinit var pagerControls: LinearLayout
     private var allProductsMode = false
     private lateinit var discountPrice: EditText
     private lateinit var discountPercent: EditText
@@ -139,19 +141,18 @@ class MainActivity : Activity() {
             }
         }
         unitRow.addView(unitSpinner, LinearLayout.LayoutParams(0, dp(44), 0.85f)); workArea.addView(unitRow, match())
-        // Компактный режим карточек без отдельной панели переключения вида.
-        allProductsMode = false
+        allProductsMode = prefs.getBoolean("all_products_mode", false)
         productStrip = LinearLayout(this).apply { orientation = if (allProductsMode) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
         horizontalCards = HorizontalScrollView(this).apply { isFillViewport = false; isHorizontalScrollBarEnabled = true }
         verticalCards = ScrollView(this).apply { isFillViewport = false; isVerticalScrollBarEnabled = true }
         if (allProductsMode) verticalCards.addView(productStrip) else horizontalCards.addView(productStrip)
         workArea.addView(if (allProductsMode) verticalCards else horizontalCards, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(5) })
-        val pager = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        pagerControls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val pageLabel = text(tr("ТОВАРЫ") + " · 1", 10, true, muted).apply { gravity = Gravity.CENTER }
-        pager.addView(actionButton("‹", false) { horizontalCards.smoothScrollTo((horizontalCards.scrollX - horizontalCards.width).coerceAtLeast(0), 0) }, LinearLayout.LayoutParams(dp(42), dp(30)))
-        pager.addView(pageLabel, LinearLayout.LayoutParams(0, dp(30), 1f))
-        pager.addView(actionButton("›", false) { horizontalCards.smoothScrollTo(horizontalCards.scrollX + horizontalCards.width, 0) }, LinearLayout.LayoutParams(dp(42), dp(30)))
-        workArea.addView(pager)
+        pagerControls.addView(actionButton("‹", false) { horizontalCards.smoothScrollTo((horizontalCards.scrollX - horizontalCards.width).coerceAtLeast(0), 0) }, LinearLayout.LayoutParams(dp(42), dp(30)))
+        pagerControls.addView(pageLabel, LinearLayout.LayoutParams(0, dp(30), 1f))
+        pagerControls.addView(actionButton("›", false) { horizontalCards.smoothScrollTo(horizontalCards.scrollX + horizontalCards.width, 0) }, LinearLayout.LayoutParams(dp(42), dp(30)))
+        workArea.addView(pagerControls)
         horizontalCards.setOnScrollChangeListener { _, x, _, _, _ -> pageLabel.text = tr("ТОВАРЫ") + " · " + (x / horizontalCards.width.coerceAtLeast(1) + 1) + "/" + products.size }
         val saved = loadProducts()
         if (saved.isEmpty()) { addProduct(tr("ТОВАР") + " 1", "", ""); addProduct(tr("ТОВАР") + " 2", "", "") }
@@ -168,6 +169,8 @@ class MainActivity : Activity() {
         if (allProductsMode) verticalCards.addView(productStrip) else horizontalCards.addView(productStrip)
         verticalCards.visibility = if (allProductsMode) View.VISIBLE else View.GONE
         horizontalCards.visibility = if (allProductsMode) View.GONE else View.VISIBLE
+        if (::pagerControls.isInitialized) pagerControls.visibility = if (allProductsMode) View.GONE else View.VISIBLE
+        if (::modeButton.isInitialized) modeButton.text = tr(if (allProductsMode) "ТАБЛИЦА" else "СТРАНИЧНЫЙ")
      }
     private fun buildDiscount() {
         workArea.addView(text(tr("РАСЧЁТ СКИДКИ"), 12, true, muted))
@@ -244,7 +247,7 @@ class MainActivity : Activity() {
         val p = Product(name, price, amount, card)
         products.add(p)
         val cardWidth = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 58
-        productStrip.addView(card, LinearLayout.LayoutParams(dp(cardWidth), ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = dp(8) })
+        productStrip.addView(card, LinearLayout.LayoutParams(if (allProductsMode) ViewGroup.LayoutParams.MATCH_PARENT else dp(cardWidth), ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = if (allProductsMode) 0 else dp(8); bottomMargin = if (allProductsMode) dp(8) else 0 })
         val saveWatcher = object : TextWatcher {
             override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) { persistProducts() }
@@ -269,9 +272,15 @@ class MainActivity : Activity() {
         calculate.textSize = 18f
         bar.addView(calculate, LinearLayout.LayoutParams(-1, dp(62)).apply { leftMargin = dp(8); rightMargin = dp(8); bottomMargin = dp(4) })
         if (currentTab == 0) {
-            val clearRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
-            clearRow.addView(actionButton("↺  " + tr("ОЧИСТИТЬ"), false) { clearComparison() }, LinearLayout.LayoutParams(dp(160), dp(36)))
-            bar.addView(clearRow, LinearLayout.LayoutParams(-1, dp(40)).apply { bottomMargin = dp(3) })
+            val clearRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            modeButton = actionButton(tr(if (allProductsMode) "ТАБЛИЦА" else "СТРАНИЧНЫЙ"), false) {
+                allProductsMode = !allProductsMode
+                prefs.edit().putBoolean("all_products_mode", allProductsMode).apply()
+                switchProductDisplay()
+            }
+            clearRow.addView(modeButton, LinearLayout.LayoutParams(0, dp(38), 1f).apply { rightMargin = dp(5) })
+            clearRow.addView(actionButton("↺  " + tr("ОЧИСТИТЬ"), false) { clearComparison() }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { leftMargin = dp(5) })
+            bar.addView(clearRow, LinearLayout.LayoutParams(-1, dp(42)).apply { bottomMargin = dp(3) })
         }
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         historyButton = actionButton("▤  " + tr("ЖУРНАЛ"), false) { toggleHistory() }
