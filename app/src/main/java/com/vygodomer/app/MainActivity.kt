@@ -327,8 +327,8 @@ class MainActivity : Activity() {
         bar.addView(actionRow, LinearLayout.LayoutParams(-1, dp(62)).apply { leftMargin = dp(8); rightMargin = dp(8); bottomMargin = dp(4) })
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         historyButton = actionButton("▤  " + tr("ЖУРНАЛ"), false) { toggleHistory() }
-        row.addView(historyButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
-        if (currentTab == 0) row.addView(actionButton("↺  " + tr("ОЧИСТИТЬ"), false) { clearComparison() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
+        if (currentTab == 0) row.addView(actionButton("↺  " + tr("ОЧИСТИТЬ"), false) { clearComparison() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
+        row.addView(historyButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
         else row.addView(actionButton(tr("СОХРАНИТЬ ПОЛЯ"), false) { persistDiscount(); toast(tr("Введённые значения сохранены.")) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
         bar.addView(row); root.addView(bar)
     }
@@ -563,6 +563,10 @@ class MainActivity : Activity() {
         historyPanel.removeAllViews()
         val title = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         title.addView(text(tr("ИСТОРИЯ · ИЗБРАННОЕ СВЕРХУ"), 11, true, green), LinearLayout.LayoutParams(0, dp(25), 1f))
+        title.addView(actionButton("⌫", false) { confirmClearHistory() }.apply {
+            textSize = 15f
+            contentDescription = tr("Удалить всю историю")
+        }, LinearLayout.LayoutParams(dp(34), dp(28)).apply { rightMargin = dp(4) })
         title.addView(text(tr("Нажми — открыть · удерживай — комментарий"), 9, false, muted))
         historyPanel.addView(title)
         val scroll = ScrollView(this)
@@ -590,10 +594,48 @@ class MainActivity : Activity() {
                 }
             }
             row.addView(pin, LinearLayout.LayoutParams(dp(36), dp(32)))
+            val delete = actionButton("×", false) { confirmDeleteHistoryItem(obj) }.apply {
+                textSize = 19f
+                contentDescription = tr("Удалить запись")
+            }
+            row.addView(delete, LinearLayout.LayoutParams(dp(34), dp(32)).apply { leftMargin = dp(3) })
             row.setOnClickListener { restoreSaved(obj) }
             row.setOnLongClickListener { editHistoryComment(obj, arr); true }
             list.addView(row, match().apply { bottomMargin = dp(3) })
         }
+    }
+
+    private fun confirmDeleteHistoryItem(target: JSONObject) {
+        AlertDialog.Builder(this)
+            .setTitle(tr("Удалить запись?"))
+            .setMessage(tr("Эту запись журнала нельзя будет восстановить."))
+            .setNegativeButton(tr("ОТМЕНА"), null)
+            .setPositiveButton(tr("Удалить")) { _, _ ->
+                val arr = JSONArray(prefs.getString("saved_results", "[]"))
+                val updated = JSONArray()
+                var removed = false
+                for (i in 0 until arr.length()) {
+                    val item = arr.getJSONObject(i)
+                    val same = !removed && item.optLong("time") == target.optLong("time") &&
+                        item.optString("result") == target.optString("result") &&
+                        item.optInt("tab", 0) == target.optInt("tab", 0)
+                    if (same) removed = true else updated.put(item)
+                }
+                prefs.edit().putString("saved_results", updated.toString()).apply()
+                populateHistory()
+            }.show()
+    }
+
+    private fun confirmClearHistory() {
+        AlertDialog.Builder(this)
+            .setTitle(tr("Очистить журнал целиком?"))
+            .setMessage(tr("Будут удалены все записи журнала на обеих вкладках."))
+            .setNegativeButton(tr("ОТМЕНА"), null)
+            .setPositiveButton(tr("Удалить всё")) { _, _ ->
+                prefs.edit().putString("saved_results", "[]").apply()
+                populateHistory()
+                toast(tr("История удалена."))
+            }.show()
     }
 
     private fun editHistoryComment(obj: JSONObject, arr: JSONArray) {
