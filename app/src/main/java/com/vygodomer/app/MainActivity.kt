@@ -54,7 +54,7 @@ class MainActivity : Activity() {
         currentTab = savedInstanceState?.getInt("tab") ?: 0
         darkTheme = prefs.getBoolean("dark_theme", true)
         themeIndex = prefs.getInt("theme_index", 0).coerceIn(0, 5)
-        languageIndex = prefs.getInt("language_index", 1).coerceIn(0, 9)
+        languageIndex = prefs.getInt("language_index", 1).coerceIn(1, 2)
         applyThemeColors()
         resultPlain = prefs.getString(if (currentTab == 0) "last_result" else "last_discount_result", "") ?: ""
         buildScreen()
@@ -525,10 +525,10 @@ class MainActivity : Activity() {
 
 
     private fun showSettings() {
-        val languages = arrayOf("🇺🇦 Українська", "🇷🇺 Русский", "🇬🇧 English", "🇵🇱 Polski", "🇩🇪 Deutsch", "🇫🇷 Français", "🇪🇸 Español", "🇮🇹 Italiano", "🇵🇹 Português", "🇷🇴 Română")
+        val languages = arrayOf("🇷🇺 Русский", "🇬🇧 English")
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(4)); setBackgroundColor(panel) }
         layout.addView(text(tr("ЯЗЫК ПРИЛОЖЕНИЯ"), 12, true, white))
-        val language = Spinner(this).apply { adapter = themedAdapter(languages); setSelection(languageIndex) }
+        val language = Spinner(this).apply { adapter = themedAdapter(languages); setSelection(if (languageIndex == 2) 1 else 0) }
         layout.addView(language, match())
         val mode = actionButton(if (darkTheme) tr("ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ") else tr("СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ"), false) {
             darkTheme = !darkTheme; prefs.edit().putBoolean("dark_theme", darkTheme).apply(); applyThemeColors()
@@ -540,7 +540,7 @@ class MainActivity : Activity() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(green)
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(white)
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                languageIndex = language.selectedItemPosition
+                languageIndex = if (language.selectedItemPosition == 1) 2 else 1
                 prefs.edit().putInt("language_index", languageIndex).putBoolean("dark_theme", darkTheme).apply()
                 applyThemeColors(); dialog.dismiss(); buildScreen()
             }
