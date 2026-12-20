@@ -43,6 +43,8 @@ class MainActivity : Activity() {
     private lateinit var unitRowView: LinearLayout
     private val productFieldScrolls = mutableListOf<ScrollView>()
     private var editingProductCard: LinearLayout? = null
+    private var lastKeyboardVisible: Boolean? = null
+    private var lastAppliedEditingCard: LinearLayout? = null
     private lateinit var historyButton: Button
     private lateinit var unitSpinner: Spinner
     private lateinit var horizontalCards: HorizontalScrollView
@@ -150,7 +152,11 @@ class MainActivity : Activity() {
             val visible = Rect()
             root.getWindowVisibleDisplayFrame(visible)
             val keyboardVisible = root.rootView.height - visible.bottom > dp(180)
-            applyProductEditingMode(keyboardVisible, visible)
+            if (lastKeyboardVisible != keyboardVisible || lastAppliedEditingCard !== editingProductCard) {
+                lastKeyboardVisible = keyboardVisible
+                lastAppliedEditingCard = editingProductCard
+                applyProductEditingMode(keyboardVisible, visible)
+            }
             if (currentTab == 1) {
                 root.getChildAt(0).visibility = if (keyboardVisible) View.GONE else View.VISIBLE
                 root.getChildAt(1).visibility = if (keyboardVisible) View.GONE else View.VISIBLE
@@ -333,10 +339,9 @@ class MainActivity : Activity() {
             input.setOnFocusChangeListener { focusedView, hasFocus ->
                 if (hasFocus) {
                     editingProductCard = card
-                    root.post {
-                        applyProductEditingMode(true, Rect().also { root.getWindowVisibleDisplayFrame(it) })
-                        focusedView.requestRectangleOnScreen(Rect(0, 0, focusedView.width, focusedView.height), true)
-                    }
+                    // Режим редактирования включится после фактического появления клавиатуры.
+                    // Не прокручиваем родительский HorizontalScrollView за полем: это могло
+                    // сдвигать соседнюю карточку и визуально переносить курсор в другое окно.
                 }
             }
         }
