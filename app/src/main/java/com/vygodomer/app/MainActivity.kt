@@ -30,6 +30,10 @@ class MainActivity : Activity() {
     private lateinit var historyPanel: LinearLayout
     private lateinit var historyButton: Button
     private lateinit var unitSpinner: Spinner
+    private lateinit var horizontalCards: HorizontalScrollView
+    private lateinit var verticalCards: ScrollView
+    private lateinit var modeButton: Button
+    private var allProductsMode = false
     private lateinit var discountPrice: EditText
     private lateinit var discountPercent: EditText
     private var currentTab = 0
@@ -125,51 +129,51 @@ class MainActivity : Activity() {
     }
 
     private fun buildComparison() {
-        workArea.addView(text(tr("ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ"), 10, true, muted))
+        val unitRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        unitRow.addView(text(tr("ЕДИНИЦА ИЗМЕРЕНИЯ"), 11, true, muted), LinearLayout.LayoutParams(0, dp(42), 1f))
         unitSpinner = Spinner(this).apply {
-            adapter = themedAdapter(localizedUnits())
-            setPopupBackgroundDrawable(rounded(panel, panel2, 10))
+            adapter = themedAdapter(localizedUnits()); setPopupBackgroundDrawable(rounded(panel, panel2, 10))
             setSelection(prefs.getInt("unit", 0).coerceIn(units.indices))
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) { prefs.edit().putInt("unit", position).apply() }
             }
         }
-        workArea.addView(unitSpinner, LinearLayout.LayoutParams(-1, dp(48)))
-        val horizontal = HorizontalScrollView(this).apply {
-            isFillViewport = false
-            isHorizontalScrollBarEnabled = true
-            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
-        }
-        productStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
-        horizontal.addView(productStrip, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        
-        workArea.addView(horizontal, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(5) })
-        val pager = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(5), 0, dp(2)) }
-        val pageLabel = text(tr("Товар") + " 1 " + tr("из") + " 2", 12, true, muted).apply { gravity = Gravity.CENTER }
-        val pageStep = dp((resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 58)
-        val previous = actionButton("← " + tr("НАЗАД"), false) { horizontal.smoothScrollTo((horizontal.scrollX - pageStep).coerceAtLeast(0), 0) }
-        val next = actionButton(tr("ВПЕРЁД") + " →", false) { horizontal.smoothScrollTo(horizontal.scrollX + pageStep, 0) }
-        pager.addView(previous, LinearLayout.LayoutParams(0, dp(38), 1f).apply { rightMargin = dp(5) })
-        pager.addView(pageLabel, LinearLayout.LayoutParams(0, dp(38), 0.8f))
-        pager.addView(next, LinearLayout.LayoutParams(0, dp(38), 1f).apply { leftMargin = dp(5) })
+        unitRow.addView(unitSpinner, LinearLayout.LayoutParams(0, dp(44), 0.85f)); workArea.addView(unitRow, match())
+        val modeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        modeButton = actionButton(tr("ПО ОДНОМУ"), false) { allProductsMode = !allProductsMode; prefs.edit().putBoolean("all_products_mode", allProductsMode).apply(); switchProductDisplay() }
+        modeRow.addView(text(tr("ВИД СПИСКА"), 10, true, muted), LinearLayout.LayoutParams(0, dp(36), 1f))
+        modeRow.addView(modeButton, LinearLayout.LayoutParams(dp(142), dp(36))); workArea.addView(modeRow)
+        allProductsMode = prefs.getBoolean("all_products_mode", false)
+        productStrip = LinearLayout(this).apply { orientation = if (allProductsMode) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
+        horizontalCards = HorizontalScrollView(this).apply { isFillViewport = false; isHorizontalScrollBarEnabled = true }
+        verticalCards = ScrollView(this).apply { isFillViewport = false; isVerticalScrollBarEnabled = true }
+        if (allProductsMode) verticalCards.addView(productStrip) else horizontalCards.addView(productStrip)
+        workArea.addView(if (allProductsMode) verticalCards else horizontalCards, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(5) })
+        val pager = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val pageLabel = text(tr("ТОВАРЫ") + " · 1", 11, true, muted).apply { gravity = Gravity.CENTER }
+        pager.addView(actionButton("← " + tr("НАЗАД"), false) { horizontalCards.smoothScrollTo((horizontalCards.scrollX - horizontalCards.width).coerceAtLeast(0), 0) }, LinearLayout.LayoutParams(0, dp(34), 1f))
+        pager.addView(pageLabel, LinearLayout.LayoutParams(0, dp(34), 0.8f))
+        pager.addView(actionButton(tr("ВПЕРЁД") + " →", false) { horizontalCards.smoothScrollTo(horizontalCards.scrollX + horizontalCards.width, 0) }, LinearLayout.LayoutParams(0, dp(34), 1f))
         workArea.addView(pager)
-        horizontal.setOnScrollChangeListener { _, scrollX, _, _, _ ->
-            if (products.isNotEmpty()) {
-                val page = (scrollX / pageStep.coerceAtLeast(1)).coerceIn(0, products.size - 1)
-                pageLabel.text = tr("Товар") + " ${page + 1} " + tr("из") + " ${products.size}"
-            }
-        }
-
+        horizontalCards.setOnScrollChangeListener { _, x, _, _, _ -> pageLabel.text = tr("ТОВАРЫ") + " · " + (x / horizontalCards.width.coerceAtLeast(1) + 1) + "/" + products.size }
         val saved = loadProducts()
-        if (saved.isEmpty()) {
-            addProduct(tr("ТОВАР") + " 1", "", "")
-            addProduct(tr("ТОВАР") + " 2", "", "")
-        } else saved.forEach { addProduct(localizeGeneratedProductName(it.optString("name")), it.optString("price"), it.optString("amount")) }
-        pageLabel.text = tr("Товар") + " 1 " + tr("из") + " ${products.size}"
-        horizontal.post { horizontal.scrollTo(0, 0) }
+        if (saved.isEmpty()) { addProduct(tr("ТОВАР") + " 1", "", ""); addProduct(tr("ТОВАР") + " 2", "", "") }
+        else saved.forEach { addProduct(localizeGeneratedProductName(it.optString("name")), it.optString("price"), it.optString("amount")) }
+        pageLabel.text = tr("ТОВАРЫ") + " · 1/" + products.size
+        switchProductDisplay()
     }
 
+    private fun switchProductDisplay() {
+        if (!::productStrip.isInitialized || !::horizontalCards.isInitialized || !::verticalCards.isInitialized) return
+        (productStrip.parent as? ViewGroup)?.removeView(productStrip)
+        productStrip.orientation = if (allProductsMode) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        products.forEach { p -> (p.card.layoutParams as? LinearLayout.LayoutParams)?.let { lp -> lp.width = if (allProductsMode) ViewGroup.LayoutParams.MATCH_PARENT else dp((resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 58); lp.rightMargin = if (allProductsMode) 0 else dp(8); lp.bottomMargin = if (allProductsMode) dp(8) else 0; p.card.layoutParams = lp } }
+        if (allProductsMode) verticalCards.addView(productStrip) else horizontalCards.addView(productStrip)
+        verticalCards.visibility = if (allProductsMode) View.VISIBLE else View.GONE
+        horizontalCards.visibility = if (allProductsMode) View.GONE else View.VISIBLE
+        modeButton.text = tr(if (allProductsMode) "ВСЕ ТОВАРЫ" else "ПО ОДНОМУ")
+    }
     private fun buildDiscount() {
         workArea.addView(text(tr("РАСЧЁТ СКИДКИ"), 12, true, muted))
         val savedPrice = prefs.getString("discount_price", "") ?: ""
@@ -210,8 +214,8 @@ class MainActivity : Activity() {
         header.addView(numberBadge, LinearLayout.LayoutParams(dp(30), dp(30)).apply { rightMargin = dp(8) })
         header.addView(text(tr("ТОВАР") + " $index", 14, true, green), LinearLayout.LayoutParams(0, dp(34), 1f))
         val remove = Button(this).apply {
-            text = "×"; isAllCaps = false; textSize = 20f; setTextColor(white)
-            background = rounded(panel2, panel2, 9)
+            text = "✕"; isAllCaps = false; textSize = 17f; setTextColor(Color.WHITE)
+            background = rounded(Color.rgb(190, 62, 62), Color.rgb(190, 62, 62), 18)
             setOnClickListener {
                 if (products.size <= 2) { toast(tr("Для сравнения нужно минимум два товара.")); return@setOnClickListener }
                 products.removeAll { it.card === card }
@@ -235,7 +239,7 @@ class MainActivity : Activity() {
         val p = Product(name, price, amount, card)
         products.add(p)
         val cardWidth = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 58
-        productStrip.addView(card, LinearLayout.LayoutParams(dp(cardWidth), ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = dp(8) })
+        productStrip.addView(card, LinearLayout.LayoutParams(if (allProductsMode) ViewGroup.LayoutParams.MATCH_PARENT else dp(cardWidth), ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = if (allProductsMode) 0 else dp(8); bottomMargin = if (allProductsMode) dp(8) else 0 })
         val saveWatcher = object : TextWatcher {
             override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) { persistProducts() }
@@ -255,28 +259,22 @@ class MainActivity : Activity() {
     }
 
     private fun buildBottomBar() {
-        val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(2), dp(7), dp(2), dp(2))
-            background = rounded(bg, bg, 0)
-        }
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2), dp(5), dp(2), dp(2)); background = rounded(bg, bg, 0) }
         val calculate = actionButton(tr("РАССЧИТАТЬ"), true) { if (currentTab == 0) compareProducts() else calculateDiscount() }
         calculate.textSize = 18f
-        bar.addView(calculate, LinearLayout.LayoutParams(-1, dp(68)).apply { leftMargin = dp(8); rightMargin = dp(8); bottomMargin = dp(7) })
+        bar.addView(calculate, LinearLayout.LayoutParams(-1, dp(62)).apply { leftMargin = dp(8); rightMargin = dp(8); bottomMargin = dp(4) })
+        if (currentTab == 0) {
+            val clearRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
+            clearRow.addView(actionButton("↺  " + tr("ОЧИСТИТЬ"), false) { clearComparison() }, LinearLayout.LayoutParams(dp(160), dp(36)))
+            bar.addView(clearRow, LinearLayout.LayoutParams(-1, dp(40)).apply { bottomMargin = dp(3) })
+        }
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        historyButton = actionButton(tr("ЖУРНАЛ"), false) { toggleHistory() }
+        historyButton = actionButton("▤  " + tr("ЖУРНАЛ"), false) { toggleHistory() }
         row.addView(historyButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
-        if (currentTab == 0) row.addView(actionButton(tr("ДОБАВИТЬ ТОВАР"), false) {
-            addProduct(tr("ТОВАР") + " ${products.size + 1}", "", "")
-            val hs = workArea.getChildAt(2) as? HorizontalScrollView
-            hs?.post { hs.fullScroll(View.FOCUS_RIGHT) }
-            persistProducts()
-        }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
+        if (currentTab == 0) row.addView(actionButton("+  " + tr("ДОБАВИТЬ ТОВАР"), false) { addProduct(tr("ТОВАР") + " " + (products.size + 1), "", ""); if (!allProductsMode) horizontalCards.post { horizontalCards.fullScroll(View.FOCUS_RIGHT) }; persistProducts() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
         else row.addView(actionButton(tr("СОХРАНИТЬ ПОЛЯ"), false) { persistDiscount(); toast(tr("Введённые значения сохранены.")) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
-        bar.addView(row)
-        root.addView(bar)
+        bar.addView(row); root.addView(bar)
     }
-
     private fun compareProducts() {
         if (products.size < 2) { toast(tr("Добавь минимум два товара.")); return }
         val values = mutableListOf<Pair<String, Double>>()
@@ -326,7 +324,7 @@ class MainActivity : Activity() {
 
         sorted.forEachIndexed { index, item ->
             val ratio = if (max == min) 0.0 else (item.second - min) / (max - min)
-            val color = interpolate(Color.rgb(35, 112, 73), Color.rgb(145, 65, 65), ratio)
+            val color = when { ratio <= 0.25 -> interpolate(Color.rgb(25,145,78), Color.rgb(100,170,95), ratio / 0.25); ratio <= 0.5 -> interpolate(Color.rgb(100,170,95), Color.rgb(190,174,76), (ratio-0.25)/0.25); ratio <= 0.75 -> interpolate(Color.rgb(190,174,76), Color.rgb(205,128,76), (ratio-0.5)/0.25); else -> interpolate(Color.rgb(205,128,76), Color.rgb(170,70,70), (ratio-0.75)/0.25) }
             val mark = when {
                 max == min -> "★"
                 index == 0 -> "★"
@@ -559,7 +557,7 @@ class MainActivity : Activity() {
     private fun actionButton(label: String, primary: Boolean, action: () -> Unit) = Button(this).apply {
         text = label; textSize = 12f; isAllCaps = false; setTypeface(null, Typeface.BOLD)
         setTextColor(if (primary) Color.rgb(18, 39, 31) else white)
-        background = rounded(if (primary) green else panel2, if (primary) green else if (darkTheme) Color.rgb(65, 86, 105) else Color.rgb(190, 202, 211), 11)
+        background = rounded(if (primary) green else panel2, if (primary) green else if (darkTheme) Color.rgb(65, 86, 105) else Color.rgb(190, 202, 211), 22)
         setOnClickListener { action() }
     }
 
@@ -658,7 +656,7 @@ class MainActivity : Activity() {
         val common = arrayOf(
             mapOf("СРАВНЕНИЕ" to "ПОРІВНЯННЯ", "СКИДКА" to "ЗНИЖКА", "Результат появится здесь после расчёта." to "Результат з’явиться тут після розрахунку.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "ОДИНИЦЯ ВИМІРУ ДЛЯ ВСІХ ТОВАРІВ", "РАСЧЁТ СКИДКИ" to "РОЗРАХУНОК ЗНИЖКИ", "Цена до скидки" to "Ціна до знижки", "Скидка в процентах" to "Знижка у відсотках", "Название товара" to "Назва товару", "Цена" to "Ціна", "Количество" to "Кількість", "ЦЕНА" to "ЦІНА", "КОЛИЧЕСТВО" to "КІЛЬКІСТЬ", "ИТОГО К ОПЛАТЕ" to "РАЗОМ ДО СПЛАТИ", "История пока пуста." to "Історія поки порожня.", "СОХРАНИТЬ" to "ЗБЕРЕГТИ", "ОТМЕНА" to "СКАСУВАТИ"),
             emptyMap(),
-            mapOf("СРАВНЕНИЕ" to "COMPARISON", "СКИДКА" to "DISCOUNT", "Результат появится здесь после расчёта." to "The result will appear here after calculation.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "UNIT FOR ALL PRODUCTS", "РАСЧЁТ СКИДКИ" to "DISCOUNT CALCULATION", "Цена до скидки" to "Price before discount", "Скидка в процентах" to "Discount percentage", "Название товара" to "Product name", "Цена" to "Price", "Количество" to "Quantity", "ЦЕНА" to "PRICE", "КОЛИЧЕСТВО" to "QUANTITY", "ИТОГО К ОПЛАТЕ" to "TOTAL TO PAY", "История пока пуста." to "History is empty.", "СОХРАНИТЬ" to "SAVE", "ОТМЕНА" to "CANCEL"),
+            mapOf("СРАВНЕНИЕ" to "COMPARISON", "СКИДКА" to "DISCOUNT", "Результат появится здесь после расчёта." to "The result will appear here after calculation.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "UNIT FOR ALL PRODUCTS", "РАСЧЁТ СКИДКИ" to "DISCOUNT CALCULATION", "Цена до скидки" to "Price before discount", "Скидка в процентах" to "Discount percentage", "Название товара" to "Product name", "Цена" to "Price", "Количество" to "Quantity", "ЦЕНА" to "PRICE", "КОЛИЧЕСТВО" to "QUANTITY", "ИТОГО К ОПЛАТЕ" to "TOTAL TO PAY", "История пока пуста." to "History is empty.", "СОХРАНИТЬ" to "SAVE", "ОТМЕНА" to "CANCEL", "ЕДИНИЦА ИЗМЕРЕНИЯ" to "UNIT", "ВИД СПИСКА" to "VIEW", "ВСЕ ТОВАРЫ" to "ALL PRODUCTS", "ПО ОДНОМУ" to "ONE BY ONE", "ОЧИСТИТЬ" to "CLEAR", "ТОВАРЫ" to "PRODUCTS"),
             mapOf("СРАВНЕНИЕ" to "PORÓWNANIE", "СКИДКА" to "RABAT", "Результат появится здесь после расчёта." to "Wynik pojawi się po obliczeniu.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "JEDNOSTKA DLA WSZYSTKICH PRODUKTÓW", "РАСЧЁТ СКИДКИ" to "OBLICZANIE RABATU", "Цена до скидки" to "Cena przed rabatem", "Скидка в процентах" to "Rabat procentowy", "Название товара" to "Nazwa produktu", "Цена" to "Cena", "Количество" to "Ilość", "ЦЕНА" to "CENA", "КОЛИЧЕСТВО" to "ILOŚĆ", "ИТОГО К ОПЛАТЕ" to "DO ZAPŁATY", "История пока пуста." to "Historia jest pusta.", "СОХРАНИТЬ" to "ZAPISZ", "ОТМЕНА" to "ANULUJ"),
             mapOf("СРАВНЕНИЕ" to "VERGLEICH", "СКИДКА" to "RABATT", "Результат появится здесь после расчёта." to "Das Ergebnis erscheint nach der Berechnung.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "EINHEIT FÜR ALLE PRODUKTE", "РАСЧЁТ СКИДКИ" to "RABATT BERECHNEN", "Цена до скидки" to "Preis vor Rabatt", "Скидка в процентах" to "Rabatt in Prozent", "Название товара" to "Produktname", "Цена" to "Preis", "Количество" to "Menge", "ЦЕНА" to "PREIS", "КОЛИЧЕСТВО" to "MENGE", "ИТОГО К ОПЛАТЕ" to "ZU ZAHLEN", "История пока пуста." to "Der Verlauf ist leer.", "СОХРАНИТЬ" to "SPEICHERN", "ОТМЕНА" to "ABBRECHEN"),
             mapOf("СРАВНЕНИЕ" to "COMPARAISON", "СКИДКА" to "REMISE", "Результат появится здесь после расчёта." to "Le résultat apparaîtra après le calcul.", "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "UNITÉ POUR TOUS LES PRODUITS", "РАСЧЁТ СКИДКИ" to "CALCUL DE REMISE", "Цена до скидки" to "Prix avant remise", "Скидка в процентах" to "Remise en pourcentage", "Название товара" to "Nom du produit", "Цена" to "Prix", "Количество" to "Quantité", "ЦЕНА" to "PRIX", "КОЛИЧЕСТВО" to "QUANTITÉ", "ИТОГО К ОПЛАТЕ" to "TOTAL À PAYER", "История пока пуста." to "L’historique est vide.", "СОХРАНИТЬ" to "ENREGISTRER", "ОТМЕНА" to "ANNULER"),
