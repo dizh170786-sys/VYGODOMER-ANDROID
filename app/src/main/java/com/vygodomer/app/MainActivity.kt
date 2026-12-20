@@ -99,7 +99,7 @@ class MainActivity : Activity() {
     private fun money(value: Double): String = String.format(Locale.getDefault(), "%.2f", value)
 
     private fun field(hintText: String) = EditText(this).apply {
-        hint = hintText; textSize = 15f; singleLine = true
+        hint = hintText; textSize = 15f; setSingleLine(true)
         inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         setPadding(dp(12), dp(8), dp(12), dp(8)); setBackgroundColor(0xFFFFFFFF.toInt())
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply { bottomMargin = dp(8) }
