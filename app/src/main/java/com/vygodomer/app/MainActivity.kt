@@ -152,6 +152,7 @@ class MainActivity : Activity() {
             addProduct("Товар 1", "", "")
             addProduct("Товар 2", "", "")
         } else saved.forEach { addProduct(it.optString("name"), it.optString("price"), it.optString("amount")) }
+        pageLabel.text = tr("Товар") + " 1 " + tr("из") + " ${products.size}"
         horizontal.post { horizontal.scrollTo(0, 0) }
     }
 
