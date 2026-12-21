@@ -118,6 +118,13 @@ class MainActivity : Activity() {
         val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         heading.background = rounded(headerColor, headerColor, 14)
         heading.setPadding(dp(10), dp(5), dp(6), dp(5))
+        // Brand mark: preserve the complete square artwork without cropping or zooming.
+        val brandIcon = ImageView(this).apply {
+            setImageResource(R.drawable.vygodomer_brand_header)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = tr("Значок Выгодомера")
+        }
+        heading.addView(brandIcon, LinearLayout.LayoutParams(dp(42), dp(42)).apply { rightMargin = dp(8) })
         heading.addView(text(tr("ВЫГОДОМЕР"), 17, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         heading.addView(actionButton("◐", false) { switchTheme() }, LinearLayout.LayoutParams(dp(42), dp(38)))
         heading.addView(actionButton("⚙", false) { showSettings() }, LinearLayout.LayoutParams(dp(42), dp(38)))
