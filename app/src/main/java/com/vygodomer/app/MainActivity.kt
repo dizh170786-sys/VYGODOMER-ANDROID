@@ -237,14 +237,13 @@ class MainActivity : Activity() {
             // Restore the previous translation before calculating the new offset.
             val naturalCardBottom = cardLocation[1] + activeCard.height + keyboardShiftApplied
             val requiredShift = (naturalCardBottom - keyboardTop).coerceAtLeast(0f)
-            if (currentTab == 0 && ::heading.isInitialized) {
-                // In Comparison, repeated focus changes can request a larger
-                // shift for a different card. Never translate the app header
-                // above the visible top edge; preserve a small safety margin.
-                val headingLocation = IntArray(2)
-                heading.getLocationOnScreen(headingLocation)
-                val availableTopShift = (headingLocation[1] + keyboardShiftApplied -
-                    rootLocation[1] - dp(4)).coerceAtLeast(0).toFloat()
+            if (currentTab == 0 && keyboardShiftViews.isNotEmpty()) {
+                // Keep the app header visible when a later comparison card is focused.
+                val headerView = keyboardShiftViews.first()
+                val headerLocation = IntArray(2)
+                headerView.getLocationOnScreen(headerLocation)
+                val availableTopShift = (headerLocation[1] + keyboardShiftApplied -
+                    rootLocation[1] - dp(4).toFloat()).coerceAtLeast(0f)
                 requiredShift.coerceAtMost(availableTopShift)
             } else requiredShift
         } else 0f
@@ -667,13 +666,16 @@ class MainActivity : Activity() {
         resultBox.removeAllViews()
 
         val bestHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        bestHeader.addView(text(tr("ЛУЧШИЙ ТОВАР") + " · ${display.first().first}", 13, true, green), LinearLayout.LayoutParams(0, dp(32), 1f))
+        val bestTitle = text(tr("ЛУЧШИЙ ТОВАР") + " · ${display.first().first}", 13, true, green).apply {
+            isClickable = true
+            setOnClickListener { toggleResultExpanded() }
+        }
+        bestHeader.addView(bestTitle, LinearLayout.LayoutParams(0, dp(32), 1f))
         bestHeader.addView(sortIconButton { showComparisonSort() }, LinearLayout.LayoutParams(dp(38), dp(32)).apply { rightMargin = dp(4) })
         bestHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderComparison(lastComparison)
         }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
         bestHeader.addView(toolbarIconButton(true, tr(if (chartMode) "Сохранить график" else "Сохранить список")) { saveBestChoiceChart() }, LinearLayout.LayoutParams(dp(32), dp(30)).apply { rightMargin = dp(3) })
-        bestHeader.addView(actionButton(if (resultExpanded) "⌃" else "⌄", false) { toggleResultExpanded() }, LinearLayout.LayoutParams(dp(30), dp(30)))
         resultBox.addView(bestHeader)
 
         if (chartMode) {
@@ -939,13 +941,19 @@ class MainActivity : Activity() {
         lastDiscountChart = sortedResults.map { it.first to it.third.first }
         resultBox.removeAllViews()
         val resultHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        resultHeader.addView(text(tr("РЕЗУЛЬТАТ СКИДКИ"), 14, true, green).apply {\n            maxLines = 1\n            ellipsize = android.text.TextUtils.TruncateAt.END\n            gravity = Gravity.CENTER_VERTICAL\n        }, LinearLayout.LayoutParams(0, dp(36), 1f))
+        val discountTitle = text(tr("РЕЗУЛЬТАТ СКИДКИ"), 14, true, green).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            setOnClickListener { toggleResultExpanded() }
+        }
+        resultHeader.addView(discountTitle, LinearLayout.LayoutParams(0, dp(36), 1f))
         resultHeader.addView(sortIconButton { showDiscountSort() }, LinearLayout.LayoutParams(dp(38), dp(32)).apply { rightMargin = dp(4) })
         resultHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderDiscountResults(lastDiscountResults)
         }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
         resultHeader.addView(toolbarIconButton(true, tr(if (chartMode) "Сохранить график" else "Сохранить список")) { saveDiscountChart() }, LinearLayout.LayoutParams(dp(32), dp(30)).apply { rightMargin = dp(3) })
-        resultHeader.addView(actionButton(if (resultExpanded) "⌃" else "⌄", false) { toggleResultExpanded() }, LinearLayout.LayoutParams(dp(30), dp(30)))
         resultBox.addView(resultHeader)
         if (chartMode) {
             val chart = createBestChoiceChart(lastDiscountResults.map { it.first to it.third.first })
