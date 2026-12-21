@@ -363,7 +363,7 @@ class MainActivity : Activity() {
         productStrip = LinearLayout(this).apply { orientation = if (allProductsMode) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
         horizontalCards = HorizontalScrollView(this).apply { isFillViewport = false; isHorizontalScrollBarEnabled = true }
         verticalCards = ScrollView(this).apply { isFillViewport = false; isVerticalScrollBarEnabled = true }
-        if (allProductsMode) verticalCards.addView(productStrip) else horizontalCards.addView(productStrip)
+        if (allProductsMode) { verticalCards.addView(productStrip); enableOneCardSnapping(verticalCards, productStrip) } else horizontalCards.addView(productStrip)
         workArea.addView(if (allProductsMode) verticalCards else horizontalCards, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(5) })
         pagerControls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val pageLabel = text(tr("ТОВАРЫ") + " · 1", 10, true, muted).apply { gravity = Gravity.CENTER }
@@ -453,7 +453,7 @@ class MainActivity : Activity() {
                 product.card.layoutParams = lp
             }
         }
-        if (allProductsMode) discountVerticalCards.addView(discountStrip) else discountCards.addView(discountStrip)
+        if (allProductsMode) { discountVerticalCards.addView(discountStrip); enableOneCardSnapping(discountVerticalCards, discountStrip) } else discountCards.addView(discountStrip)
         discountCards.visibility = if (allProductsMode) View.GONE else View.VISIBLE
         discountVerticalCards.visibility = if (allProductsMode) View.VISIBLE else View.GONE
         if (::discountPagerControls.isInitialized) discountPagerControls.visibility = if (allProductsMode) View.GONE else View.VISIBLE
@@ -1562,6 +1562,33 @@ class MainActivity : Activity() {
     }
 
 
+    // В режиме «Списком» прокрутка останавливается ровно на следующей/предыдущей карточке.
+    private fun enableOneCardSnapping(scroll: ScrollView, strip: LinearLayout) {
+        var downY = 0f
+        scroll.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { downY = event.y; false }
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    scroll.post {
+                        val cards = (0 until strip.childCount).map { strip.getChildAt(it) }
+                        if (cards.isNotEmpty()) {
+                            val current = scroll.scrollY
+                            val target = cards.minByOrNull { kotlin.math.abs(it.top - current) }?.top ?: current
+                            val direction = if (event.actionMasked == android.view.MotionEvent.ACTION_UP && kotlin.math.abs(event.y - downY) > dp(18)) {
+                                if (event.y < downY) 1 else -1
+                            } else 0
+                            val index = cards.indexOfFirst { it.top >= target }.let { if (it < 0) cards.lastIndex else it }
+                            val next = (index + direction).coerceIn(0, cards.lastIndex)
+                            scroll.smoothScrollTo(0, cards[next].top)
+                        }
+                    }
+                    false
+                }
+                else -> false
+            }
+        }
+    }
+
     private fun showSettings() {
         val languages = arrayOf("🇷🇺 Русский", "🇬🇧 English")
         val schemes = arrayOf("Изумрудная", "Тёмно-синяя", "Фиолетовая", "Рубиновая", "Янтарная", "Бирюзовая", "Океанская", "Графитовая", "Розовая", "Лесная", "Закатная", "Индиго")
@@ -1573,7 +1600,7 @@ class MainActivity : Activity() {
         layout.addView(brandHeader, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
         layout.addView(text(tr("ОТОБРАЖЕНИЕ КАРТОЧЕК"), 12, true, white))
         val displayMode = Spinner(this).apply {
-            adapter = themedAdapter(arrayOf(tr("Странично (по одной)"), tr("Списком сверху вниз")))
+            adapter = themedAdapter(arrayOf(tr("Страничная"), tr("Списком")))
             setSelection(if (allProductsMode) 1 else 0)
         }
         layout.addView(displayMode, match())
@@ -1685,8 +1712,8 @@ class MainActivity : Activity() {
             "скидка" to "discount", "Комментарий к этому расчёту" to "Comment on this calculation",
             "Заполни название, цену и количество товара" to "Enter product name, price and quantity for product",
             "ВЫГОДОМЕР" to "VYGODOMER", "НАСТРОЙКИ" to "SETTINGS",
-            "ОТОБРАЖЕНИЕ КАРТОЧЕК" to "CARD DISPLAY", "Странично (по одной)" to "Paged (one at a time)",
-            "Списком сверху вниз" to "Vertical list",
+            "ОТОБРАЖЕНИЕ КАРТОЧЕК" to "CARD DISPLAY", "Страничная" to "Paged",
+            "Списком" to "List",
             "Умный расчёт — максимум выгоды" to "Smart calculations — maximum value",
             "РАССЧИТАТЬ" to "CALCULATE", "ЖУРНАЛ" to "HISTORY", "ДОБАВИТЬ ТОВАР" to "ADD PRODUCT",
             "ЯЗЫК ПРИЛОЖЕНИЯ" to "APP LANGUAGE", "НАСТРОЙКИ" to "SETTINGS",
