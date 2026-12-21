@@ -780,15 +780,10 @@ class MainActivity : Activity() {
         val max = display.maxOf { it.second }
         resultBox.removeAllViews()
 
+        // Заголовок «Лучший товар» убран: победитель выделяется непосредственно в первой строке.
+        // Панельные кнопки остаются справа, как и в результатах скидки.
         val bestHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val bestTitle = text(tr("ЛУЧШИЙ ТОВАР") + " · ${display.first().first}", 14, true, green).apply {
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            gravity = Gravity.CENTER_VERTICAL
-            isClickable = true
-            setOnClickListener { toggleResultExpanded() }
-        }
-        bestHeader.addView(bestTitle, LinearLayout.LayoutParams(0, dp(36), 1f))
+        bestHeader.addView(View(this), LinearLayout.LayoutParams(0, dp(36), 1f))
         bestHeader.addView(sortIconButton { showComparisonSort() }, LinearLayout.LayoutParams(dp(38), dp(32)).apply { rightMargin = dp(4) })
         bestHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderComparison(lastComparison)
@@ -813,16 +808,17 @@ class MainActivity : Activity() {
                 val color = bestChoiceColor(index, display.size)
                 val mark = when { max == min -> "★"; index == 0 -> "★"; index == display.lastIndex -> "▲"; else -> "●" }
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(8), dp(8), dp(8)); background = rounded(color, color, 7) }
-                row.addView(text(item.first, 15, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
-                row.addView(text(money(item.second), 16, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                row.addView(text(mark, 15, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
+                val winner = index == 0
+                row.addView(text(item.first, if (winner) 17 else 15, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
+                row.addView(text(money(item.second), if (winner) 17 else 16, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                row.addView(text(mark, if (winner) 17 else 15, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
                 table.addView(row, match().apply { bottomMargin = dp(3) })
             }
             val visibleRows = display.size.coerceAtMost(2)
             val listHeight = if (resultExpanded) dp(180) else dp(36 + visibleRows * 44)
             resultBox.addView(tableScroll, LinearLayout.LayoutParams(-1, listHeight).apply { topMargin = dp(2) })
         }
-        resultBox.addView(text(tr("Цена за 1") + " $unit · " + tr("разница") + ": ${money(max - min)}", 11, true, muted))
+        // Дополнительная строка под таблицей убрана — цена и оценка уже показаны в колонках.
         applyResultPanelHeight()
         resultPlain = tr("Самый выгодный") + ": ${display.first().first}\n" +
             display.joinToString("\n") { "${it.first}: ${money(it.second)} " + tr("за 1") + " $unit" } +
