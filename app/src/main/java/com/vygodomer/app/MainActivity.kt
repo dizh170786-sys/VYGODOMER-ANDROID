@@ -640,8 +640,7 @@ class MainActivity : Activity() {
         historyPanel.removeAllViews()
         val title = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         title.addView(text(tr("ИСТОРИЯ · ИЗБРАННОЕ СВЕРХУ"), 11, true, green), LinearLayout.LayoutParams(0, dp(25), 1f))
-        title.addView(actionButton("⌫", false) { confirmClearHistory() }.apply {
-            textSize = 15f
+        title.addView(historyDeleteButton({ confirmClearHistory() }, 15f).apply {
             contentDescription = tr("Удалить всю историю")
         }, LinearLayout.LayoutParams(dp(34), dp(28)).apply { rightMargin = dp(4) })
         title.addView(text(tr("Нажми — открыть · удерживай — комментарий"), 9, false, muted))
@@ -671,8 +670,7 @@ class MainActivity : Activity() {
                 }
             }
             row.addView(pin, LinearLayout.LayoutParams(dp(36), dp(32)))
-            val delete = actionButton("⌫", false) { confirmDeleteHistoryItem(obj) }.apply {
-                textSize = 19f
+            val delete = historyDeleteButton({ confirmDeleteHistoryItem(obj) }, 19f).apply {
                 contentDescription = tr("Удалить запись")
             }
             row.addView(delete, LinearLayout.LayoutParams(dp(34), dp(32)).apply { leftMargin = dp(3) })
@@ -903,6 +901,19 @@ class MainActivity : Activity() {
                 canvas.restore()
             }
         }
+
+    private fun historyDeleteButton(action: () -> Unit, size: Float) = Button(this).apply {
+        text = "⌫"; isAllCaps = false; textSize = size
+        setTextColor(if (darkTheme) Color.rgb(226, 150, 150) else Color.rgb(165, 76, 76))
+        minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
+        setPadding(0, 0, 0, 0)
+        background = rounded(
+            if (darkTheme) Color.rgb(75, 48, 52) else Color.rgb(250, 238, 238),
+            if (darkTheme) Color.rgb(95, 58, 62) else Color.rgb(235, 215, 215),
+            10
+        )
+        setOnClickListener { action() }
+    }
 
     private fun actionButton(label: String, primary: Boolean, action: () -> Unit) = Button(this).apply {
         text = label; textSize = 12f; isAllCaps = false; setTypeface(null, Typeface.BOLD)
