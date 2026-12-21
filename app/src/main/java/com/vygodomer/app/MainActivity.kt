@@ -166,25 +166,15 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(7), dp(12), dp(8))
             setBackgroundColor(bg)
         }
-        val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        heading.background = rounded(headerColor, headerColor, 14)
-        heading.setPadding(dp(10), dp(5), dp(6), dp(5))
-        // Brand mark: remove only the connected white outer background, preserving white artwork.
-        val brandIcon = ImageView(this).apply {
-            setImageBitmap(createHeaderBrandBitmap())
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = tr("Значок Выгодомера")
+        val tabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(2), 0, dp(7))
         }
-        heading.addView(brandIcon, LinearLayout.LayoutParams(dp(54), dp(54)).apply { rightMargin = dp(7) })
-        heading.addView(text(tr("ВЫГОДОМЕР"), 17, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        heading.addView(actionButton("◐", false) { switchTheme() }, LinearLayout.LayoutParams(dp(42), dp(38)))
-        heading.addView(actionButton("⚙", false) { showSettings() }, LinearLayout.LayoutParams(dp(42), dp(38)))
-        root.addView(heading)
-        val tagline = text(tr("Умный расчёт — максимум выгоды"), 11, false, muted)
-        root.addView(tagline)
-        val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(7), 0, dp(5)) }
-        tabs.addView(tabButton(tr("СРАВНЕНИЕ"), 0), LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(4) })
-        tabs.addView(tabButton(tr("СКИДКА"), 1), LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(4) })
+        tabs.addView(tabButton(tr("СРАВНЕНИЕ"), 0), LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(3) })
+        tabs.addView(tabButton(tr("СКИДКА"), 1), LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(3); rightMargin = dp(3) })
+        tabs.addView(actionButton("◐", false) { switchTheme() }, LinearLayout.LayoutParams(dp(40), dp(40)).apply { leftMargin = dp(3) })
+        tabs.addView(actionButton("⚙", false) { showSettings() }, LinearLayout.LayoutParams(dp(40), dp(40)).apply { leftMargin = dp(3) })
         root.addView(tabs)
 
         resultBox = LinearLayout(this).apply {
@@ -271,7 +261,7 @@ class MainActivity : Activity() {
         }
         // Keep the result table attached to the header while the active
         // input card is lifted above the keyboard. Both move by the same amount.
-        keyboardShiftViews = listOf(heading, tagline, tabs, resultBox)
+        keyboardShiftViews = listOf(tabs, resultBox)
         keyboardShiftUnitRow = if (::unitRowView.isInitialized) unitRowView else null
         keyboardShiftCards = when (currentTab) { 0 -> if (::horizontalCards.isInitialized) horizontalCards else null; else -> if (::discountCards.isInitialized) discountCards else null }
         keyboardShiftApplied = 0f
@@ -1549,6 +1539,8 @@ class MainActivity : Activity() {
         val schemes = arrayOf("Изумрудная", "Тёмно-синяя", "Фиолетовая", "Рубиновая", "Янтарная", "Бирюзовая", "Океанская", "Графитовая", "Розовая", "Лесная", "Закатная", "Индиго")
         val schemesEn = arrayOf("Emerald", "Dark blue", "Violet", "Ruby", "Amber", "Turquoise", "Ocean", "Graphite", "Rose", "Forest", "Sunset", "Indigo")
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(4)); setBackgroundColor(panel) }
+        layout.addView(text(tr("НАЗВАНИЕ ПРИЛОЖЕНИЯ"), 12, true, white))
+        layout.addView(text(tr("ВЫГОДОМЕР"), 16, true, green).apply { setPadding(0, dp(2), 0, dp(10) })
         layout.addView(text(tr("ЯЗЫК ПРИЛОЖЕНИЯ"), 12, true, white))
         val language = Spinner(this).apply { adapter = themedAdapter(languages); setSelection(if (languageIndex == 2) 1 else 0) }
         layout.addView(language, match())
