@@ -161,7 +161,7 @@ class MainActivity : Activity() {
     private fun buildScreen() {
         products.clear()
         discountProducts.clear()
-        allProductsMode = prefs.getBoolean("all_products_mode", false)
+        allProductsMode = false
         productFieldScrolls.clear()
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -815,8 +815,8 @@ class MainActivity : Activity() {
                 val mark = when { max == min -> "★"; index == 0 -> "★"; index == display.lastIndex -> "▲"; else -> "●" }
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(8), dp(8), dp(8)); background = rounded(color, color, 7) }
                 val winner = index == 0
-                row.addView(text(item.first, if (winner) 17 else 15, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
-                row.addView(text(money(item.second), if (winner) 17 else 16, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                row.addView(text(item.first, 15, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
+                row.addView(text(money(item.second), 15, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 row.addView(text(mark, if (winner) 17 else 15, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
                 table.addView(row, match().apply { bottomMargin = dp(3) })
             }
@@ -1123,7 +1123,7 @@ class MainActivity : Activity() {
                 val values = listOf(item.first, compactMoney(item.second - item.third.second), compactMoney(item.second), compactMoney(item.third.first), compactMoney(item.third.second))
                 val winner = index == 0
                 values.forEachIndexed { i, value ->
-                    row.addView(text(value, if (winner) 15 else 13, true, Color.WHITE).apply {
+                    row.addView(text(value, 13, true, Color.WHITE).apply {
                         gravity = if (i == 0) Gravity.START else Gravity.CENTER
                         maxLines = 2
                         setPadding(dp(1), 0, dp(1), 0)
@@ -1603,12 +1603,6 @@ class MainActivity : Activity() {
         brandHeader.addView(text(tr("ВЫГОДОМЕР"), 24, true, green).apply { gravity = Gravity.CENTER; letterSpacing = 0.12f; setShadowLayer(dp(5).toFloat(), 0f, dp(2).toFloat(), if (darkTheme) Color.rgb(0, 0, 0) else Color.rgb(190, 220, 198)) })
         brandHeader.addView(text(tr("НАСТРОЙКИ"), 12, true, muted).apply { gravity = Gravity.CENTER; letterSpacing = 0.18f; setPadding(0, dp(1), 0, 0) })
         layout.addView(brandHeader, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
-        layout.addView(text(tr("ОТОБРАЖЕНИЕ КАРТОЧЕК"), 12, true, white))
-        val displayMode = Spinner(this).apply {
-            adapter = themedAdapter(arrayOf(tr("Страничная"), tr("Списком")))
-            setSelection(if (allProductsMode) 1 else 0)
-        }
-        layout.addView(displayMode, match())
         layout.addView(text(tr("ЯЗЫК ПРИЛОЖЕНИЯ"), 12, true, white))
         val language = Spinner(this).apply { adapter = themedAdapter(languages); setSelection(if (languageIndex == 2) 1 else 0) }
         layout.addView(language, match())
@@ -1632,9 +1626,8 @@ class MainActivity : Activity() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 languageIndex = if (language.selectedItemPosition == 1) 2 else 1
                 themeIndex = scheme.selectedItemPosition.coerceIn(0, 11)
-                allProductsMode = displayMode.selectedItemPosition == 1
                 prefs.edit().putInt("language_index", languageIndex).putInt("theme_index", themeIndex)
-                    .putBoolean("dark_theme", darkTheme).putBoolean("all_products_mode", allProductsMode).apply()
+                    .putBoolean("dark_theme", darkTheme).putBoolean("all_products_mode", false).apply()
                 applyThemeColors(); dialog.dismiss(); buildScreen()
             }
             dialog.window?.setBackgroundDrawable(rounded(panel, panel2, 16))
