@@ -69,6 +69,7 @@ class MainActivity : Activity() {
     private var historyOpen = false
     private var resultPlain = ""
     private var chartMode = false
+    private var resultExpanded = false
     private var comparisonSortIndex = 0
     private var discountSortIndex = 0
     private var lastComparison = emptyList<Pair<String, Double>>()
@@ -141,7 +142,7 @@ class MainActivity : Activity() {
             // Only its data viewport scrolls; the panel itself never moves or
             // changes height when rows are added or the chart is displayed.
             resultPanelContainer = resultBox
-            root.addView(resultBox, LinearLayout.LayoutParams(-1, dp(124)).apply { bottomMargin = dp(6) })
+            root.addView(resultBox, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) })
         } else {
             resultPanelContainer = resultBox
             root.addView(resultBox, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) })
@@ -692,7 +693,9 @@ class MainActivity : Activity() {
                 row.addView(text(mark, 13, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
                 table.addView(row, match().apply { bottomMargin = dp(3) })
             }
-            resultBox.addView(tableScroll, LinearLayout.LayoutParams(-1, dp(if (resultExpanded) 166 else 66)).apply { topMargin = dp(2) })
+            val visibleRows = display.size.coerceAtMost(2)
+            val listHeight = if (resultExpanded) dp(166) else dp(32 + visibleRows * 38)
+            resultBox.addView(tableScroll, LinearLayout.LayoutParams(-1, listHeight).apply { topMargin = dp(2) })
         }
         resultBox.addView(text(tr("Цена за 1") + " $unit · " + tr("разница") + ": ${money(max - min)}", 9, false, muted))
         applyResultPanelHeight()
@@ -868,6 +871,21 @@ class MainActivity : Activity() {
         } catch (_: Exception) { }
     }
 
+    private fun applyResultPanelHeight() {
+        if (!::resultBox.isInitialized) return
+        val lp = resultBox.layoutParams as? LinearLayout.LayoutParams ?: return
+        lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+        lp.weight = 0f
+        resultBox.layoutParams = lp
+        resultBox.requestLayout()
+    }
+
+    private fun toggleResultExpanded() {
+        resultExpanded = !resultExpanded
+        if (currentTab == 0 && lastComparison.isNotEmpty()) renderComparison(lastComparison)
+        else if (currentTab == 1 && lastDiscountResults.isNotEmpty()) renderDiscountResults(lastDiscountResults)
+    }
+
     private fun calculateDiscount() {
         if (discountProducts.isEmpty()) {
             addDiscountProduct(tr("ТОВАР") + " 1", "", "")
@@ -975,7 +993,9 @@ class MainActivity : Activity() {
                 }
                 table.addView(row, match().apply { bottomMargin = dp(2) })
             }
-            resultBox.addView(vertical, LinearLayout.LayoutParams(-1, dp(if (resultExpanded) 142 else 48)).apply { topMargin = dp(1) })
+            val visibleRows = sortedResults.size.coerceAtMost(2)
+            val listHeight = if (resultExpanded) dp(142) else dp(visibleRows * 38)
+            resultBox.addView(vertical, LinearLayout.LayoutParams(-1, listHeight).apply { topMargin = dp(1) })
         }
         val totalSaving = sortedResults.sumOf { it.third.second }
         resultBox.addView(text("${sortedResults.size} · " + tr("ТОВАРОВ") + "   ·   " + tr("ОБЩАЯ ЭКОНОМИЯ") + ": ${money(totalSaving)}", 9, false, muted))
