@@ -14,6 +14,7 @@ import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -35,6 +36,56 @@ import java.util.Date
 import java.util.Locale
 
 class MainActivity : Activity() {
+    private fun createHeaderBrandBitmap(): Bitmap {
+        val source = BitmapFactory.decodeResource(resources, R.drawable.vygodomer_brand_header) ?: return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        val w = source.width
+        val h = source.height
+        val pixels = IntArray(w * h)
+        source.getPixels(pixels, 0, w, 0, 0, w, h)
+        val transparent = BooleanArray(w * h)
+        val queue = IntArray(w * h)
+        var head = 0
+        var tail = 0
+        fun enqueue(index: Int) {
+            if (!transparent[index]) {
+                val color = pixels[index]
+                val white = Color.red(color) >= 238 && Color.green(color) >= 238 && Color.blue(color) >= 238
+                if (white) {
+                    transparent[index] = true
+                    queue[tail++] = index
+                }
+            }
+        }
+        for (x in 0 until w) { enqueue(x); enqueue((h - 1) * w + x) }
+        for (y in 0 until h) { enqueue(y * w); enqueue(y * w + w - 1) }
+        while (head < tail) {
+            val i = queue[head++]
+            val x = i % w
+            val y = i / w
+            if (x > 0) enqueue(i - 1)
+            if (x < w - 1) enqueue(i + 1)
+            if (y > 0) enqueue(i - w)
+            if (y < h - 1) enqueue(i + w)
+        }
+        var minX = w; var minY = h; var maxX = 0; var maxY = 0
+        for (i in pixels.indices) {
+            if (transparent[i]) pixels[i] = Color.TRANSPARENT
+            else {
+                val x = i % w; val y = i / w
+                if (x < minX) minX = x
+                if (x > maxX) maxX = x
+                if (y < minY) minY = y
+                if (y > maxY) maxY = y
+            }
+        }
+        val cleaned = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        cleaned.setPixels(pixels, 0, w, 0, 0, w, h)
+        val cropped = Bitmap.createBitmap(cleaned, minX, minY, maxX - minX + 1, maxY - minY + 1)
+        source.recycle()
+        cleaned.recycle()
+        return cropped
+    }
+
     private data class Product(val name: EditText, val price: EditText, val amount: EditText, val card: LinearLayout)
     private data class DiscountProduct(val name: EditText, val price: EditText, val percent: EditText, val card: LinearLayout, val fieldsScroll: ScrollView)
     private val products = mutableListOf<Product>()
@@ -118,13 +169,13 @@ class MainActivity : Activity() {
         val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         heading.background = rounded(headerColor, headerColor, 14)
         heading.setPadding(dp(10), dp(5), dp(6), dp(5))
-        // Brand mark: preserve the complete square artwork without cropping or zooming.
+        // Brand mark: remove only the connected white outer background, preserving white artwork.
         val brandIcon = ImageView(this).apply {
-            setImageResource(R.drawable.vygodomer_brand_header)
+            setImageBitmap(createHeaderBrandBitmap())
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = tr("Значок Выгодомера")
         }
-        heading.addView(brandIcon, LinearLayout.LayoutParams(dp(42), dp(42)).apply { rightMargin = dp(8) })
+        heading.addView(brandIcon, LinearLayout.LayoutParams(dp(54), dp(54)).apply { rightMargin = dp(7) })
         heading.addView(text(tr("ВЫГОДОМЕР"), 17, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         heading.addView(actionButton("◐", false) { switchTheme() }, LinearLayout.LayoutParams(dp(42), dp(38)))
         heading.addView(actionButton("⚙", false) { showSettings() }, LinearLayout.LayoutParams(dp(42), dp(38)))
