@@ -666,7 +666,7 @@ class MainActivity : Activity() {
 
         val bestHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         bestHeader.addView(text(tr("ЛУЧШИЙ ВЫБОР") + " · ${display.first().first}", 14, true, green), LinearLayout.LayoutParams(0, dp(34), 1f))
-        bestHeader.addView(actionButton("⇅", false) { showComparisonSort() }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
+        bestHeader.addView(sortIconButton { showComparisonSort() }, LinearLayout.LayoutParams(dp(38), dp(32)).apply { rightMargin = dp(4) })
         bestHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderComparison(lastComparison)
         }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
@@ -907,7 +907,7 @@ class MainActivity : Activity() {
         resultBox.removeAllViews()
         val resultHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         resultHeader.addView(text(tr("РЕЗУЛЬТАТ СКИДКИ") + " · ${sortedResults.first().first}", 14, true, green), LinearLayout.LayoutParams(0, dp(34), 1f))
-        resultHeader.addView(actionButton("⇅", false) { showDiscountSort() }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
+        resultHeader.addView(sortIconButton { showDiscountSort() }, LinearLayout.LayoutParams(dp(38), dp(32)).apply { rightMargin = dp(4) })
         resultHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderDiscountResults(lastDiscountResults)
         }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
@@ -1288,6 +1288,38 @@ class MainActivity : Activity() {
             10
         )
         setOnClickListener { action() }
+    }
+
+    private fun sortIconButton(action: () -> Unit) = object : View(this) {
+        private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = white
+            style = Paint.Style.STROKE
+            strokeWidth = dp(3).toFloat()
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        init {
+            background = rounded(panel2, if (darkTheme) Color.rgb(65, 86, 105) else Color.rgb(190, 202, 211), 9)
+            contentDescription = tr("СОРТИРОВКА")
+            setOnClickListener { action() }
+        }
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val centerY = height / 2f
+            val leftX = width * 0.38f
+            val rightX = width * 0.66f
+            val top = height * 0.25f
+            val bottom = height * 0.75f
+            val head = dp(5).toFloat()
+            // Левая стрелка вверх
+            canvas.drawLine(leftX, bottom, leftX, top, arrowPaint)
+            canvas.drawLine(leftX - head, top + head, leftX, top, arrowPaint)
+            canvas.drawLine(leftX + head, top + head, leftX, top, arrowPaint)
+            // Правая стрелка вниз
+            canvas.drawLine(rightX, top, rightX, bottom, arrowPaint)
+            canvas.drawLine(rightX - head, bottom - head, rightX, bottom, arrowPaint)
+            canvas.drawLine(rightX + head, bottom - head, rightX, bottom, arrowPaint)
+        }
     }
 
     private fun actionButton(label: String, primary: Boolean, action: () -> Unit) = Button(this).apply {
