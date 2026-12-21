@@ -1055,15 +1055,9 @@ class MainActivity : Activity() {
         lastDiscountResults = sortedResults.toList()
         lastDiscountChart = sortedResults.map { it.first to it.third.first }
         resultBox.removeAllViews()
+        // Заголовок результата убран: победитель выделяется непосредственно первой строкой таблицы.
         val resultHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val discountTitle = text(tr("РЕЗУЛЬТАТ СКИДКИ"), 15, true, green).apply {
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            gravity = Gravity.CENTER_VERTICAL
-            isClickable = true
-            setOnClickListener { toggleResultExpanded() }
-        }
-        resultHeader.addView(discountTitle, LinearLayout.LayoutParams(0, dp(38), 1f))
+        resultHeader.addView(View(this), LinearLayout.LayoutParams(0, dp(38), 1f))
         resultHeader.addView(sortIconButton { showDiscountSort() }, LinearLayout.LayoutParams(dp(38), dp(32)).apply { rightMargin = dp(4) })
         resultHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderDiscountResults(lastDiscountResults)
@@ -1115,8 +1109,9 @@ class MainActivity : Activity() {
                     background = rounded(color, color, 7)
                 }
                 val values = listOf(item.first, money(item.second - item.third.second), money(item.second), money(item.third.first) + "%", money(item.third.second))
+                val winner = index == 0
                 values.forEachIndexed { i, value ->
-                    row.addView(text(value, 13, true, Color.WHITE).apply {
+                    row.addView(text(value, if (winner) 15 else 13, true, Color.WHITE).apply {
                         gravity = if (i == 0) Gravity.START else Gravity.CENTER
                         maxLines = 2
                         setPadding(dp(1), 0, dp(1), 0)
@@ -1128,8 +1123,7 @@ class MainActivity : Activity() {
             val listHeight = if (resultExpanded) dp(164) else dp(visibleRows * 48)
             resultBox.addView(vertical, LinearLayout.LayoutParams(-1, listHeight).apply { topMargin = dp(1) })
         }
-        val totalSaving = sortedResults.sumOf { it.third.second }
-        resultBox.addView(text("${sortedResults.size} · " + tr("ТОВАРОВ") + "   ·   " + tr("ОБЩАЯ ЭКОНОМИЯ") + ": ${money(totalSaving)}", 12, true, muted))
+        // Нижняя строка итогов убрана, чтобы не дублировать данные таблицы.
         applyResultPanelHeight()
     }
 
