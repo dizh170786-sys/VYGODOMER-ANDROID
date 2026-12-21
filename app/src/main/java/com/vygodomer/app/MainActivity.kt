@@ -660,13 +660,13 @@ class MainActivity : Activity() {
         lastComparison = display.toList()
         val unitIndex = if (::unitSpinner.isInitialized) unitSpinner.selectedItemPosition.coerceIn(units.indices) else prefs.getInt("unit", 0).coerceIn(units.indices)
         val unit = localizedUnits()[unitIndex].substringAfter("(").substringBefore(")")
-        val min = display.first().second
-        val max = display.last().second
+        val min = display.minOf { it.second }
+        val max = display.maxOf { it.second }
         resultBox.removeAllViews()
 
         val bestHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         bestHeader.addView(text(tr("ЛУЧШИЙ ВЫБОР") + " · ${display.first().first}", 14, true, green), LinearLayout.LayoutParams(0, dp(34), 1f))
-        bestHeader.addView(toolbarIconButton(false, tr("Сортировка")) { showComparisonSort() }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
+        bestHeader.addView(actionButton("⇅", false) { showComparisonSort() }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
         bestHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderComparison(lastComparison)
         }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
@@ -847,7 +847,7 @@ class MainActivity : Activity() {
         resultBox.removeAllViews()
         val resultHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         resultHeader.addView(text(tr("РЕЗУЛЬТАТ СКИДКИ") + " · ${sortedResults.first().first}", 14, true, green), LinearLayout.LayoutParams(0, dp(34), 1f))
-        resultHeader.addView(toolbarIconButton(false, tr("Сортировка")) { showDiscountSort() }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
+        resultHeader.addView(actionButton("⇅", false) { showDiscountSort() }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
         resultHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderDiscountResults(lastDiscountResults)
         }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
