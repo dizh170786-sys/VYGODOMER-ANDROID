@@ -1001,9 +1001,12 @@ class MainActivity : Activity() {
             val chartScroll = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = true
                 isFillViewport = false
-                addView(chart, ViewGroup.LayoutParams(maxOf(dp(300), dp(sortedResults.size * 82)), dp(76)))
+                // The chart itself is 150dp tall; giving it only 76dp clipped
+                // the columns at the same visible height. Keep the viewport tall
+                // enough to show each proportional bar in full, like comparison.
+                addView(chart, ViewGroup.LayoutParams(maxOf(dp(300), dp(sortedResults.size * 82)), dp(158)))
             }
-            resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(3) })
+            resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, dp(158)).apply { topMargin = dp(3) })
         } else {
             // Адаптивная таблица: все пять колонок помещаются в ширину телефона.
             // Заголовок остаётся неподвижным, прокручиваются только строки.
