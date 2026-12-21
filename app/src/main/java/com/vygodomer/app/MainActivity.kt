@@ -251,15 +251,21 @@ class MainActivity : Activity() {
         // Журнал и нижняя панель остаются на исходных координатах.
         root.clipChildren = false
         root.clipToPadding = false
-        workArea.clipChildren = false
-        workArea.clipToPadding = false
+        // Карточки при вертикальном листании должны оставаться внутри
+        // рабочей области: не заходить под верхнюю шапку и нижние панели.
+        workArea.clipChildren = true
+        workArea.clipToPadding = true
         if (::horizontalCards.isInitialized) {
             horizontalCards.clipChildren = false
             horizontalCards.clipToPadding = false
         }
         if (::verticalCards.isInitialized) {
-            verticalCards.clipChildren = false
-            verticalCards.clipToPadding = false
+            verticalCards.clipChildren = true
+            verticalCards.clipToPadding = true
+        }
+        if (::discountVerticalCards.isInitialized) {
+            discountVerticalCards.clipChildren = true
+            discountVerticalCards.clipToPadding = true
         }
         // Keep the result table attached to the header while the active
         // input card is lifted above the keyboard. Both move by the same amount.
