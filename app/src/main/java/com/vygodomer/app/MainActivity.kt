@@ -61,8 +61,6 @@ class MainActivity : Activity() {
     private lateinit var modeButton: Button
     private lateinit var pagerControls: LinearLayout
     private var allProductsMode = false
-    private lateinit var discountPrice: EditText
-    private lateinit var discountPercent: EditText
     private var currentTab = 0
     private var historyOpen = false
     private var resultPlain = ""
@@ -103,6 +101,8 @@ class MainActivity : Activity() {
 
     private fun buildScreen() {
         products.clear()
+        discountProducts.clear()
+        productFieldScrolls.clear()
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(7), dp(12), dp(8))
