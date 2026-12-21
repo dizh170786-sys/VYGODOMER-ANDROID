@@ -82,7 +82,7 @@ class MainActivity : Activity() {
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         currentTab = savedInstanceState?.getInt("tab") ?: 0
         darkTheme = prefs.getBoolean("dark_theme", false)
-        themeIndex = prefs.getInt("theme_index", 0).coerceIn(0, 1)
+        themeIndex = prefs.getInt("theme_index", 0).coerceIn(0, 11)
         val savedLanguage = prefs.getInt("language_index", 1)
         languageIndex = if (savedLanguage == 2) 2 else 1
         applyThemeColors()
@@ -857,8 +857,8 @@ class MainActivity : Activity() {
 
     private fun showSettings() {
         val languages = arrayOf("🇷🇺 Русский", "🇬🇧 English")
-        val schemes = arrayOf("Изумрудная", "Тёмно-синяя")
-        val schemesEn = arrayOf("Emerald", "Dark blue")
+        val schemes = arrayOf("Изумрудная", "Тёмно-синяя", "Фиолетовая", "Рубиновая", "Янтарная", "Бирюзовая", "Океанская", "Графитовая", "Розовая", "Лесная", "Закатная", "Индиго")
+        val schemesEn = arrayOf("Emerald", "Dark blue", "Violet", "Ruby", "Amber", "Turquoise", "Ocean", "Graphite", "Rose", "Forest", "Sunset", "Indigo")
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(4)); setBackgroundColor(panel) }
         layout.addView(text(tr("ЯЗЫК ПРИЛОЖЕНИЯ"), 12, true, white))
         val language = Spinner(this).apply { adapter = themedAdapter(languages); setSelection(if (languageIndex == 2) 1 else 0) }
@@ -882,7 +882,7 @@ class MainActivity : Activity() {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(white)
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 languageIndex = if (language.selectedItemPosition == 1) 2 else 1
-                themeIndex = scheme.selectedItemPosition.coerceIn(0, 1)
+                themeIndex = scheme.selectedItemPosition.coerceIn(0, 11)
                 prefs.edit().putInt("language_index", languageIndex).putInt("theme_index", themeIndex)
                     .putBoolean("dark_theme", darkTheme).apply()
                 applyThemeColors(); dialog.dismiss(); buildScreen()
@@ -902,30 +902,32 @@ class MainActivity : Activity() {
 
 
     private fun applyThemeColors() {
-        if (themeIndex == 1) {
-            // Dark blue palette: deep navy surfaces with clear blue accents.
-            if (darkTheme) {
-                bg = Color.rgb(10, 19, 36); panel = Color.rgb(17, 31, 54); panel2 = Color.rgb(27, 46, 76)
-                white = Color.rgb(240, 246, 255); muted = Color.rgb(161, 181, 211)
-                green = Color.rgb(91, 166, 255); greenSoft = Color.rgb(25, 54, 91)
-                blue = Color.rgb(105, 185, 255); headerColor = Color.rgb(23, 57, 103)
-            } else {
-                bg = Color.rgb(239, 245, 253); panel = Color.WHITE; panel2 = Color.rgb(224, 235, 250)
-                white = Color.rgb(27, 43, 67); muted = Color.rgb(91, 112, 143)
-                green = Color.rgb(39, 108, 190); greenSoft = Color.rgb(216, 231, 251)
-                blue = Color.rgb(48, 130, 213); headerColor = Color.rgb(40, 91, 157)
-            }
-        } else if (darkTheme) {
-            bg = Color.rgb(20, 38, 32); panel = Color.rgb(29, 54, 44); panel2 = Color.rgb(40, 70, 57)
-            white = Color.rgb(245, 250, 247); muted = Color.rgb(190, 211, 199)
-            green = Color.rgb(68, 205, 132); greenSoft = Color.rgb(35, 91, 62); blue = Color.rgb(80, 155, 210)
-            headerColor = Color.rgb(18, 105, 67)
-        } else {
-            bg = Color.rgb(241, 248, 243); panel = Color.WHITE; panel2 = Color.rgb(226, 239, 229)
-            white = Color.rgb(30, 55, 40); muted = Color.rgb(78, 103, 87)
-            green = Color.rgb(24, 139, 78); greenSoft = Color.rgb(218, 241, 225); blue = Color.rgb(45, 116, 170)
-            headerColor = Color.rgb(18, 105, 67)
-        }
+        // Для каждой цветовой схемы предусмотрены светлый и тёмный варианты.
+        // Переключатель режима остаётся независимым от выбранной палитры.
+        val palettes = arrayOf(
+            intArrayOf(0xFFF1F8F3.toInt(),0xFFFFFFFF.toInt(),0xFFE2EFE5.toInt(),0xFF1E3728.toInt(),0xFF4E6757.toInt(),0xFF188B4E.toInt(),0xFFDAF1E1.toInt(),0xFF2D74AA.toInt(),0xFF126943.toInt()),
+            intArrayOf(0xFF142620.toInt(),0xFF1D362C.toInt(),0xFF284639.toInt(),0xFFF5FAF7.toInt(),0xFFBED3C7.toInt(),0xFF44CD84.toInt(),0xFF235B3E.toInt(),0xFF509BD2.toInt(),0xFF126943.toInt()),
+            intArrayOf(0xFFEFF5FD.toInt(),0xFFFFFFFF.toInt(),0xFFE0EBFA.toInt(),0xFF1B2B43.toInt(),0xFF5B708F.toInt(),0xFF276CBE.toInt(),0xFFD8E7FB.toInt(),0xFF3082D5.toInt(),0xFF285B9D.toInt()),
+            intArrayOf(0xFF0A1324.toInt(),0xFF111F36.toInt(),0xFF1B2E4C.toInt(),0xFFF0F6FF.toInt(),0xFFA1B5D3.toInt(),0xFF5BA6FF.toInt(),0xFF19365B.toInt(),0xFF69B9FF.toInt(),0xFF173967.toInt()),
+            intArrayOf(0xFFFFF8EB.toInt(),0xFFFFFFFF.toInt(),0xFFFAEBD0.toInt(),0xFF463016.toInt(),0xFF876C4B.toInt(),0xFFBE7719.toInt(),0xFFFAE5BE.toInt(),0xFFC48B34.toInt(),0xFF91530F.toInt()),
+            intArrayOf(0xFF261B0D.toInt(),0xFF3A2A15.toInt(),0xFF523B1B.toInt(),0xFFFFF8EB.toInt(),0xFFD7BE97.toInt(),0xFFFFB84D.toInt(),0xFF69481E.toInt(),0xFFEBA648.toInt(),0xFF854C11.toInt()),
+            intArrayOf(0xFFEBFAF8.toInt(),0xFFFFFFFF.toInt(),0xFFD3EFEB.toInt(),0xFF183E3B.toInt(),0xFF537D78.toInt(),0xFF129184.toInt(),0xFFCFF0EB.toInt(),0xFF238B9D.toInt(),0xFF0A6F6C.toInt()),
+            intArrayOf(0xFF0C2326.toInt(),0xFF143336.toInt(),0xFF1D484A.toInt(),0xFFEBFAF8.toInt(),0xFFA4CAC5.toInt(),0xFF4AD3BE.toInt(),0xFF1E5B54.toInt(),0xFF46AEBE.toInt(),0xFF0A5B60.toInt()),
+            intArrayOf(0xFFF2F7FC.toInt(),0xFFFFFFFF.toInt(),0xFFE0E8F1.toInt(),0xFF23303F.toInt(),0xFF697789.toInt(),0xFF57697D.toInt(),0xFFD7E1EE.toInt(),0xFF6E91B4.toInt(),0xFF2F435B.toInt()),
+            intArrayOf(0xFF131B27.toInt(),0xFF1D2837.toInt(),0xFF2B394B.toInt(),0xFFF1F6FC.toInt(),0xFFAEBCCC.toInt(),0xFF91B1D3.toInt(),0xFF33445B.toInt(),0xFF789EC6.toInt(),0xFF23364E.toInt()),
+            intArrayOf(0xFFFFF1F5.toInt(),0xFFFFFFFF.toInt(),0xFFFADEE8.toInt(),0xFF4B2335.toInt(),0xFF8B5B6F.toInt(),0xFFCD4B7E.toInt(),0xFFF9D5E5.toInt(),0xFFC25D91.toInt(),0xFF97305B.toInt()),
+            intArrayOf(0xFF2A1422.toInt(),0xFF3E1D30.toInt(),0xFF562741.toInt(),0xFFFFF1F8.toInt(),0xFFD6A6BE.toInt(),0xFFFF70B1.toInt(),0xFF682A4C.toInt(),0xFFE669A5.toInt(),0xFF842452.toInt()),
+            intArrayOf(0xFFEFF8EF.toInt(),0xFFFFFFFF.toInt(),0xFFDCEDDA.toInt(),0xFF223D23.toInt(),0xFF5B775B.toInt(),0xFF3F8B41.toInt(),0xFFD5EDD3.toInt(),0xFF539166.toInt(),0xFF276934.toInt()),
+            intArrayOf(0xFF131B16.toInt(),0xFF1B3320.toInt(),0xFF27462C.toInt(),0xFFF2FAF1.toInt(),0xFFAECBAE.toInt(),0xFF70D069.toInt(),0xFF2F5B31.toInt(),0xFF67AD6F.toInt(),0xFF1C5B27.toInt()),
+            intArrayOf(0xFFFFF4EC.toInt(),0xFFFFFFFF.toInt(),0xFFFAE2D2.toInt(),0xFF4A2B1F.toInt(),0xFF8B6553.toInt(),0xFFD8693D.toInt(),0xFFFADAC7.toInt(),0xFFCD7D4E.toInt(),0xFF9D4326.toInt()),
+            intArrayOf(0xFF2B1818.toInt(),0xFF41221F.toInt(),0xFF582E28.toInt(),0xFFFFF5EF.toInt(),0xFFDAB19F.toInt(),0xFFFF915D.toInt(),0xFF6D362A.toInt(),0xFFE28257.toInt(),0xFF8F3623.toInt()),
+            intArrayOf(0xFFF3F1FF.toInt(),0xFFFFFFFF.toInt(),0xFFE4DFFA.toInt(),0xFF2B244C.toInt(),0xFF67608F.toInt(),0xFF6853C4.toInt(),0xFFE0DAFA.toInt(),0xFF7169CD.toInt(),0xFF4B3997.toInt()),
+            intArrayOf(0xFF171330.toInt(),0xFF231D44.toInt(),0xFF31295B.toInt(),0xFFF7F4FF.toInt(),0xFFB9B0DC.toInt(),0xFFA691FF.toInt(),0xFF3F3270.toInt(),0xFF9187F0.toInt(),0xFF403187.toInt())
+        )
+        val palette = palettes[themeIndex.coerceIn(0, 11) * 2 + if (darkTheme) 1 else 0]
+        bg = palette[0]; panel = palette[1]; panel2 = palette[2]
+        white = palette[3]; muted = palette[4]; green = palette[5]
+        greenSoft = palette[6]; blue = palette[7]; headerColor = palette[8]
     }
 
     private fun localizedUnits(): Array<String> {
