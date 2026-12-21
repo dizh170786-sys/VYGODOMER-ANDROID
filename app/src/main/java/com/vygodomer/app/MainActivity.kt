@@ -1120,7 +1120,7 @@ class MainActivity : Activity() {
                     setPadding(dp(3), dp(6), dp(3), dp(6))
                     background = rounded(color, color, 7)
                 }
-                val values = listOf(item.first, money(item.second - item.third.second), money(item.second), money(item.third.first) + "%", money(item.third.second))
+                val values = listOf(item.first, compactMoney(item.second - item.third.second), compactMoney(item.second), compactMoney(item.third.first), compactMoney(item.third.second))
                 val winner = index == 0
                 values.forEachIndexed { i, value ->
                     row.addView(text(value, if (winner) 15 else 13, true, Color.WHITE).apply {
