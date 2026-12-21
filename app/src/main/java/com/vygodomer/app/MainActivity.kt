@@ -20,6 +20,8 @@ import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.text.TextWatcher
 import android.text.Editable
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -447,12 +449,16 @@ class MainActivity : Activity() {
         }
         bestHeader.addView(text(tr("ЛУЧШИЙ ВЫБОР") + " · ${sorted.first().first}", 14, true, green),
             LinearLayout.LayoutParams(0, dp(34), 1f))
-        val toggle = actionButton("📊", false) {
+        val toggle = actionButton("▂▅▇▄", false) {
             chartMode = !chartMode
             prefs.edit().putBoolean("best_choice_chart", chartMode).apply()
             renderComparison(lastComparison)
         }.apply {
             textSize = 20f
+            val bars = SpannableString("▂▅▇▄")
+            val barColors = intArrayOf(Color.rgb(235, 75, 75), Color.rgb(245, 174, 45), Color.rgb(65, 190, 110), Color.rgb(65, 145, 230))
+            barColors.forEachIndexed { index, color -> bars.setSpan(ForegroundColorSpan(color), index, index + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+            text = bars
             contentDescription = tr(if (chartMode) "Показать список" else "Показать график")
         }
         bestHeader.addView(toggle, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
@@ -644,7 +650,7 @@ class MainActivity : Activity() {
         historyPanel.removeAllViews()
         val title = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         title.addView(text(tr("ИСТОРИЯ · ИЗБРАННОЕ СВЕРХУ"), 11, true, green), LinearLayout.LayoutParams(0, dp(25), 1f))
-        title.addView(actionButton("🗑", false) { confirmClearHistory() }.apply {
+        title.addView(actionButton("⌫", false) { confirmClearHistory() }.apply {
             textSize = 15f
             contentDescription = tr("Удалить всю историю")
         }, LinearLayout.LayoutParams(dp(34), dp(28)).apply { rightMargin = dp(4) })
@@ -675,7 +681,7 @@ class MainActivity : Activity() {
                 }
             }
             row.addView(pin, LinearLayout.LayoutParams(dp(36), dp(32)))
-            val delete = actionButton("🗑", false) { confirmDeleteHistoryItem(obj) }.apply {
+            val delete = actionButton("⌫", false) { confirmDeleteHistoryItem(obj) }.apply {
                 textSize = 19f
                 contentDescription = tr("Удалить запись")
             }
