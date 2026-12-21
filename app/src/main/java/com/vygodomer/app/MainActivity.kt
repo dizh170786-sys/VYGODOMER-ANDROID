@@ -1420,7 +1420,7 @@ class MainActivity : Activity() {
         }
         private val arrow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.rgb(255, 235, 59); style = Paint.Style.STROKE
-            strokeWidth = dp(2.8f).toFloat(); strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+            strokeWidth = dp(3).toFloat(); strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
         }
         init {
             background = rounded(panel2, panel2, 9)
