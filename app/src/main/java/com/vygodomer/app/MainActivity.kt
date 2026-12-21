@@ -607,7 +607,7 @@ class MainActivity : Activity() {
             }
             values.add(p.name.text.toString().trim() to (price / amount))
         }
-        val sorted = values.sortedBy { it.second }
+        val sorted = values.sortedWith(compareBy<Pair<String, Double>> { it.second }.thenBy { it.first.lowercase() })
         renderComparison(sorted)
         prefs.edit().putString("last_result", resultPlain).apply()
         persistProducts()
@@ -788,21 +788,33 @@ class MainActivity : Activity() {
             val saving = price * percent / 100.0
             results.add(Triple(name, price, Pair(percent, saving)))
         }
-        lastDiscountChart = results.map { it.first to it.third.second }
-        resultPlain = results.joinToString("\n\n") { item ->
+        val sortedResults = results.sortedWith(
+            compareByDescending<Triple<String, Double, Pair<Double, Double>>> { it.third.first }
+                .thenByDescending { it.third.second }
+                .thenBy { it.second - it.third.second }
+                .thenBy { it.first.lowercase() }
+        )
+        lastDiscountChart = sortedResults.map { it.first to it.third.second }
+        resultPlain = sortedResults.joinToString("\n\n") { item ->
             "${item.first}\n" + tr("ЦЕНА ДО СКИДКИ") + ": ${money(item.second)}\n" +
                 tr("СКИДКА") + ": ${money(item.third.first)}%\n" +
                 tr("ЭКОНОМИЯ") + ": ${money(item.third.second)}\n" +
                 tr("К ОПЛАТЕ") + ": ${money(item.second - item.third.second)}"
         }
         prefs.edit().putString("last_discount_result", resultPlain).apply()
-        renderDiscountResults(results)
+        renderDiscountResults(sortedResults)
         persistDiscount()
         autoSaveHistory(1, resultPlain)
     }
 
     private fun renderDiscountResults(results: List<Triple<String, Double, Pair<Double, Double>>>) {
-        lastDiscountChart = results.map { it.first to it.third.second }
+        val sortedResults = results.sortedWith(
+            compareByDescending<Triple<String, Double, Pair<Double, Double>>> { it.third.first }
+                .thenByDescending { it.third.second }
+                .thenBy { it.second - it.third.second }
+                .thenBy { it.first.lowercase() }
+        )
+        lastDiscountChart = sortedResults.map { it.first to it.third.second }
         resultBox.removeAllViews()
         val resultHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         resultHeader.addView(text(tr("РЕЗУЛЬТАТ СКИДКИ"), 11, true, green), LinearLayout.LayoutParams(0, dp(30), 1f))
@@ -813,16 +825,13 @@ class MainActivity : Activity() {
         resultBox.addView(resultHeader)
         if (chartMode) {
             val chart = createBestChoiceChart(lastDiscountChart)
-            val chartScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true; isFillViewport = false; addView(chart, ViewGroup.LayoutParams(maxOf(dp(300), dp(results.size * 82)), dp(158))) }
+            val chartScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true; isFillViewport = false; addView(chart, ViewGroup.LayoutParams(maxOf(dp(300), dp(sortedResults.size * 82)), dp(158))) }
             resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, dp(158)).apply { topMargin = dp(3) })
         } else {
-            // Цвета повторяют шкалу вкладки «Сравнение»: лучший результат — зелёный,
-            // далее плавный переход через жёлтый и оранжевый к красному.
-            // Для скидок рейтинг определяется размером экономии: больше экономия — лучше.
-            val savingRanks = results.indices.sortedByDescending { results[it].third.second }
-                .withIndex().associate { it.value to it.index }
-            results.forEachIndexed { index, item ->
-                val color = bestChoiceColor(savingRanks[index] ?: index, results.size)
+            // Список уже отсортирован по качеству скидки: процент, экономия,
+            // затем меньшая сумма к оплате. Цвет соответствует месту в рейтинге.
+            sortedResults.forEachIndexed { index, item ->
+                val color = bestChoiceColor(index, sortedResults.size)
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(8), dp(6), dp(8), dp(6))
