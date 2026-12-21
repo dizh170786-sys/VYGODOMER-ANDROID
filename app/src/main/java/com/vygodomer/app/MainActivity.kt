@@ -107,7 +107,7 @@ class MainActivity : Activity() {
         val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         heading.background = rounded(headerColor, headerColor, 14)
         heading.setPadding(dp(10), dp(5), dp(6), dp(5))
-        heading.addView(text(tr("ВЫГОДОМЕР"), 17, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        heading.addView(text(tr("КАЛЬКУЛЯТОР ТОВАРОВ"), 17, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         heading.addView(actionButton("◐", false) { switchTheme() }, LinearLayout.LayoutParams(dp(42), dp(38)))
         heading.addView(actionButton("⚙", false) { showSettings() }, LinearLayout.LayoutParams(dp(42), dp(38)))
         root.addView(heading)
@@ -563,12 +563,12 @@ class MainActivity : Activity() {
             canvas.drawColor(if (darkTheme) bg else Color.WHITE)
             chartView.draw(canvas)
 
-            val fileName = "Vygodomer_chart_${System.currentTimeMillis()}.png"
+            val fileName = "Kalkulyator_tovarov_chart_${System.currentTimeMillis()}.png"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
                     put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
                     put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Выгодомер")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Калькулятор товаров")
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 }
                 val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
@@ -579,12 +579,12 @@ class MainActivity : Activity() {
                 values.put(MediaStore.Images.Media.IS_PENDING, 0)
                 contentResolver.update(uri, values, null, null)
             } else {
-                val folder = File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "Выгодомер")
+                val folder = File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "Калькулятор товаров")
                 if (!folder.exists()) folder.mkdirs()
                 FileOutputStream(File(folder, fileName)).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }
             bitmap.recycle()
-            toast(tr("График сохранён в папку «Изображения/Выгодомер»."))
+            toast(tr("График сохранён в папку «Изображения/Калькулятор товаров»."))
         } catch (e: Exception) {
             toast(tr("Не удалось сохранить график.") + " " + (e.message ?: ""))
         }
@@ -1040,7 +1040,7 @@ class MainActivity : Activity() {
             "ЭКОНОМИЯ" to "SAVINGS", "К ОПЛАТЕ" to "TOTAL", "Экономия" to "Savings",
             "скидка" to "discount", "Комментарий к этому расчёту" to "Comment on this calculation",
             "Заполни название, цену и количество товара" to "Enter product name, price and quantity for product",
-            "ВЫГОДОМЕР" to "VYGODOMER",
+            "КАЛЬКУЛЯТОР ТОВАРОВ" to "PRODUCT CALCULATOR",
             "Умный расчёт — максимум выгоды" to "Smart calculations — maximum value",
             "РАССЧИТАТЬ" to "CALCULATE", "ЖУРНАЛ" to "HISTORY", "ДОБАВИТЬ ТОВАР" to "ADD PRODUCT",
             "ЯЗЫК ПРИЛОЖЕНИЯ" to "APP LANGUAGE", "НАСТРОЙКИ" to "SETTINGS",
