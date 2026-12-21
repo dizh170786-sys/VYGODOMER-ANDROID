@@ -805,7 +805,7 @@ class MainActivity : Activity() {
         lastDiscountChart = results.map { it.first to it.third.second }
         resultBox.removeAllViews()
         val resultHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        resultHeader.addView(text(tr("РЕЗУЛЬТАТ СКИДКИ"), 11, true, muted), LinearLayout.LayoutParams(0, dp(30), 1f))
+        resultHeader.addView(text(tr("РЕЗУЛЬТАТ СКИДКИ"), 11, true, green), LinearLayout.LayoutParams(0, dp(30), 1f))
         resultHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderDiscountResults(results)
         }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
@@ -815,17 +815,25 @@ class MainActivity : Activity() {
             val chart = createBestChoiceChart(lastDiscountChart)
             val chartScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true; isFillViewport = false; addView(chart, ViewGroup.LayoutParams(maxOf(dp(300), dp(results.size * 82)), dp(158))) }
             resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, dp(158)).apply { topMargin = dp(3) })
-        } else results.forEachIndexed { index, item ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(8), dp(5), dp(8), dp(5))
-                background = rounded(panel2, panel2, 8)
+        } else {
+            // Цвета повторяют шкалу вкладки «Сравнение»: лучший результат — зелёный,
+            // далее плавный переход через жёлтый и оранжевый к красному.
+            // Для скидок рейтинг определяется размером экономии: больше экономия — лучше.
+            val savingRanks = results.indices.sortedByDescending { results[it].third.second }
+                .withIndex().associate { it.value to it.index }
+            results.forEachIndexed { index, item ->
+                val color = bestChoiceColor(savingRanks[index] ?: index, results.size)
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(8), dp(6), dp(8), dp(6))
+                    background = rounded(color, color, 8)
+                }
+                row.addView(text(item.first, 12, true, Color.WHITE))
+                row.addView(text(tr("К ОПЛАТЕ") + ": ${money(item.second - item.third.second)}", 17, true, Color.WHITE))
+                row.addView(text(tr("Экономия") + ": ${money(item.third.second)}  ·  " +
+                    tr("скидка") + " ${money(item.third.first)}%", 11, false, Color.WHITE))
+                resultBox.addView(row, match().apply { topMargin = if (index == 0) dp(4) else dp(5) })
             }
-            row.addView(text(item.first, 12, true, green))
-            row.addView(text(tr("К ОПЛАТЕ") + ": ${money(item.second - item.third.second)}", 17, true, white))
-            row.addView(text(tr("Экономия") + ": ${money(item.third.second)}  ·  " +
-                tr("скидка") + " ${money(item.third.first)}%", 11, false, muted))
-            resultBox.addView(row, match().apply { topMargin = if (index == 0) dp(4) else dp(5) })
         }
     }
 
