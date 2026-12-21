@@ -137,16 +137,11 @@ class MainActivity : Activity() {
         val stored = prefs.getString(if (currentTab == 0) "last_result" else "last_discount_result", "") ?: ""
         resultBox.addView(text(stored.ifBlank { tr("Результат появится здесь после расчёта.") }, 14, true, if (stored.isBlank()) muted else green))
         if (currentTab == 1) {
-            // Discount results can contain many product rows. Keep them in a
-            // compact, independently scrollable viewport so they never push
-            // the editable product card below the visible screen area.
-            val resultsScroll = ScrollView(this).apply {
-                isFillViewport = false
-                isVerticalScrollBarEnabled = true
-                addView(resultBox, ViewGroup.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
-            }
-            resultPanelContainer = resultsScroll
-            root.addView(resultsScroll, LinearLayout.LayoutParams(-1, dp(104)).apply { bottomMargin = dp(6) })
+            // Keep the discount result panel fixed in the screen layout.
+            // Only its data viewport scrolls; the panel itself never moves or
+            // changes height when rows are added or the chart is displayed.
+            resultPanelContainer = resultBox
+            root.addView(resultBox, LinearLayout.LayoutParams(-1, dp(124)).apply { bottomMargin = dp(6) })
         } else {
             resultPanelContainer = resultBox
             root.addView(resultBox, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) })
@@ -194,7 +189,9 @@ class MainActivity : Activity() {
             verticalCards.clipChildren = false
             verticalCards.clipToPadding = false
         }
-        keyboardShiftViews = listOfNotNull(heading, tagline, tabs, resultPanelContainer)
+        // The result panel is anchored in place; only the upper navigation
+        // blocks move with the active input card above the keyboard.
+        keyboardShiftViews = listOf(heading, tagline, tabs)
         keyboardShiftUnitRow = if (::unitRowView.isInitialized) unitRowView else null
         keyboardShiftCards = when (currentTab) { 0 -> if (::horizontalCards.isInitialized) horizontalCards else null; else -> if (::discountCards.isInitialized) discountCards else null }
         keyboardShiftApplied = 0f
@@ -899,6 +896,13 @@ class MainActivity : Activity() {
                 tr("К ОПЛАТЕ") + ": ${money(item.second - item.third.second)}"
         }
         prefs.edit().putString("last_discount_result", resultPlain).apply()
+        // Close the keyboard and restore the fixed result panel immediately,
+        // so the freshly calculated result is visible without changing tabs.
+        val focusedInput = currentFocus
+        val inputMethodManager = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        focusedInput?.windowToken?.let { inputMethodManager.hideSoftInputFromWindow(it, 0) }
+        focusedInput?.clearFocus()
+        resultPanelContainer?.visibility = View.VISIBLE
         renderDiscountResults(sortedResults)
         persistDiscount()
         autoSaveHistory(1, resultPlain)
@@ -920,8 +924,12 @@ class MainActivity : Activity() {
         resultBox.addView(resultHeader)
         if (chartMode) {
             val chart = createBestChoiceChart(lastDiscountResults.map { it.first to it.third.first })
-            val chartScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true; isFillViewport = false; addView(chart, ViewGroup.LayoutParams(maxOf(dp(300), dp(sortedResults.size * 82)), dp(158))) }
-            resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, dp(158)).apply { topMargin = dp(3) })
+            val chartScroll = HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = true
+                isFillViewport = false
+                addView(chart, ViewGroup.LayoutParams(maxOf(dp(300), dp(sortedResults.size * 82)), dp(76)))
+            }
+            resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(3) })
         } else {
             // Механика списка повторяет окно «Лучший выбор»: вертикальная прокрутка
             // всех строк; внутри неё — горизонтальная прокрутка пяти колонок.
@@ -955,7 +963,8 @@ class MainActivity : Activity() {
                 }
                 table.addView(row, match().apply { bottomMargin = dp(3) })
             }
-            resultBox.addView(vertical, LinearLayout.LayoutParams(-1, dp(92)).apply { topMargin = dp(4) })
+            // Header and summary stay fixed; only this table viewport scrolls.
+            resultBox.addView(vertical, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(4) })
         }
         val totalSaving = sortedResults.sumOf { it.third.second }
         resultBox.addView(text("${sortedResults.size} · " + tr("ТОВАРОВ") + "   ·   " + tr("ОБЩАЯ ЭКОНОМИЯ") + ": ${money(totalSaving)}", 10, false, muted))
