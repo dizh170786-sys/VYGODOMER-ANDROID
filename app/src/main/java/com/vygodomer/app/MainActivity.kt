@@ -763,6 +763,7 @@ class MainActivity : Activity() {
     }
 
     private fun renderDiscountResults(results: List<Triple<String, Double, Pair<Double, Double>>>) {
+        lastDiscountChart = results.map { it.first to it.third.second }
         resultBox.removeAllViews()
         val resultHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         resultHeader.addView(text(tr("РЕЗУЛЬТАТ СКИДКИ"), 11, true, muted), LinearLayout.LayoutParams(0, dp(30), 1f))
@@ -1010,6 +1011,7 @@ class MainActivity : Activity() {
     }
 
     private fun clearDiscount() {
+        lastDiscountChart = emptyList()
         discountStrip.removeAllViews()
         discountProducts.clear()
         addDiscountProduct(tr("ТОВАР") + " 1", "", "")
