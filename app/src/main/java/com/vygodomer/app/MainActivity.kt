@@ -45,6 +45,7 @@ class MainActivity : Activity() {
     private var lastDiscountChart = emptyList<Pair<String, Double>>()
     private lateinit var root: LinearLayout
     private lateinit var resultBox: LinearLayout
+    private var resultPanelContainer: View? = null
     private lateinit var workArea: LinearLayout
     private lateinit var productStrip: LinearLayout
     private lateinit var historyPanel: LinearLayout
@@ -132,7 +133,21 @@ class MainActivity : Activity() {
         chartMode = prefs.getBoolean("best_choice_chart", false)
         val stored = prefs.getString(if (currentTab == 0) "last_result" else "last_discount_result", "") ?: ""
         resultBox.addView(text(stored.ifBlank { tr("Результат появится здесь после расчёта.") }, 14, true, if (stored.isBlank()) muted else green))
-        root.addView(resultBox, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) })
+        if (currentTab == 1) {
+            // Discount results can contain many product rows. Keep them in a
+            // compact, independently scrollable viewport so they never push
+            // the editable product card below the visible screen area.
+            val resultsScroll = ScrollView(this).apply {
+                isFillViewport = false
+                isVerticalScrollBarEnabled = true
+                addView(resultBox, ViewGroup.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+            resultPanelContainer = resultsScroll
+            root.addView(resultsScroll, LinearLayout.LayoutParams(-1, dp(104)).apply { bottomMargin = dp(6) })
+        } else {
+            resultPanelContainer = resultBox
+            root.addView(resultBox, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) })
+        }
 
         historyPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -176,7 +191,7 @@ class MainActivity : Activity() {
             verticalCards.clipChildren = false
             verticalCards.clipToPadding = false
         }
-        keyboardShiftViews = listOf(heading, tagline, tabs, resultBox)
+        keyboardShiftViews = listOfNotNull(heading, tagline, tabs, resultPanelContainer)
         keyboardShiftUnitRow = if (::unitRowView.isInitialized) unitRowView else null
         keyboardShiftCards = when (currentTab) { 0 -> if (::horizontalCards.isInitialized) horizontalCards else null; else -> if (::discountCards.isInitialized) discountCards else null }
         keyboardShiftApplied = 0f
@@ -414,10 +429,21 @@ class MainActivity : Activity() {
         fieldsScroll.addView(fields)
         listOf(name, price, percent).forEach { input ->
             input.setOnFocusChangeListener { focusedView, hasFocus ->
-                if (hasFocus) fieldsScroll.post {
-                    val rect = Rect(0, 0, focusedView.width, focusedView.height)
-                    fields.offsetDescendantRectToMyCoords(focusedView, rect)
-                    fieldsScroll.requestChildRectangleOnScreen(fields, rect, true)
+                if (hasFocus) {
+                    // Give the input card the available height as soon as the
+                    // user chooses a field; results remain accessible again
+                    // after leaving the input fields.
+                    resultPanelContainer?.visibility = View.GONE
+                    fieldsScroll.post {
+                        val rect = Rect(0, 0, focusedView.width, focusedView.height)
+                        fields.offsetDescendantRectToMyCoords(focusedView, rect)
+                        fieldsScroll.requestChildRectangleOnScreen(fields, rect, true)
+                    }
+                } else focusedView.post {
+                    val anyDiscountFieldFocused = discountProducts.any {
+                        it.name.hasFocus() || it.price.hasFocus() || it.percent.hasFocus()
+                    }
+                    if (!anyDiscountFieldFocused) resultPanelContainer?.visibility = View.VISIBLE
                 }
             }
         }
