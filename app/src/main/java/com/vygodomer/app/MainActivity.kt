@@ -449,23 +449,13 @@ class MainActivity : Activity() {
         }
         bestHeader.addView(text(tr("ЛУЧШИЙ ВЫБОР") + " · ${sorted.first().first}", 14, true, green),
             LinearLayout.LayoutParams(0, dp(34), 1f))
-        val toggle = actionButton("▂▅▇▄", false) {
+        val toggle = toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode
             prefs.edit().putBoolean("best_choice_chart", chartMode).apply()
             renderComparison(lastComparison)
-        }.apply {
-            textSize = 20f
-            val bars = SpannableString("▂▅▇▄")
-            val barColors = intArrayOf(Color.rgb(235, 75, 75), Color.rgb(245, 174, 45), Color.rgb(65, 190, 110), Color.rgb(65, 145, 230))
-            barColors.forEachIndexed { index, color -> bars.setSpan(ForegroundColorSpan(color), index, index + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
-            text = bars
-            contentDescription = tr(if (chartMode) "Показать список" else "Показать график")
         }
         bestHeader.addView(toggle, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
-        val saveChart = actionButton("💾", false) { saveBestChoiceChart() }.apply {
-            textSize = 20f
-            contentDescription = tr("Сохранить график")
-        }
+        val saveChart = toolbarIconButton(true, tr("Сохранить график")) { saveBestChoiceChart() }
         bestHeader.addView(saveChart, LinearLayout.LayoutParams(dp(34), dp(30)))
         resultBox.addView(bestHeader)
 
@@ -846,6 +836,73 @@ class MainActivity : Activity() {
         background = rounded(if (darkTheme) Color.rgb(27, 41, 56) else Color.rgb(255, 255, 255), if (darkTheme) Color.rgb(67, 87, 105) else Color.rgb(190, 202, 211), 10)
         layoutParams = LinearLayout.LayoutParams(-1, dp(44)).apply { bottomMargin = dp(5) }
     }
+
+    // Компактные векторные иконки панели графика: разноцветные столбцы и дискета.
+    private fun toolbarIconButton(saveIcon: Boolean, description: String, action: () -> Unit): View =
+        object : View(this) {
+            private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            init {
+                contentDescription = description
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { action() }
+            }
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                val w = width.toFloat()
+                val h = height.toFloat()
+                val radius = dp(6).toFloat()
+                paint.style = Paint.Style.FILL
+                paint.color = panel2
+                canvas.drawRoundRect(0f, 0f, w, h, radius, radius, paint)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = dp(1).toFloat()
+                paint.color = if (darkTheme) Color.rgb(65, 86, 105) else Color.rgb(190, 202, 211)
+                canvas.drawRoundRect(dp(1).toFloat(), dp(1).toFloat(), w-dp(1), h-dp(1), radius, radius, paint)
+                val cx = w / 2f
+                val cy = h / 2f
+                canvas.save()
+                canvas.translate(cx - dp(11), cy - dp(11))
+                canvas.scale(dp(22) / 22f, dp(22) / 22f)
+                if (!saveIcon) {
+                    paint.style = Paint.Style.FILL
+                    val colors = intArrayOf(Color.rgb(235,75,75), Color.rgb(245,174,45), Color.rgb(65,190,110), Color.rgb(65,145,230))
+                    val heights = floatArrayOf(8f, 13f, 19f, 11f)
+                    for (i in 0..3) {
+                        paint.color = colors[i]
+                        val x = 1f + i * 5.2f
+                        canvas.drawRoundRect(x, 20f-heights[i], x+3.5f, 20f, 0.8f, 0.8f, paint)
+                    }
+                    paint.color = white
+                    paint.strokeWidth = 1.2f
+                    paint.strokeCap = Paint.Cap.ROUND
+                    canvas.drawLine(0f, 21f, 22f, 21f, paint)
+                } else {
+                    val path = android.graphics.Path().apply {
+                        moveTo(4f, 1.5f); lineTo(16f, 1.5f); lineTo(21f, 6.5f)
+                        lineTo(21f, 19f); quadTo(21f, 21f, 19f, 21f)
+                        lineTo(3f, 21f); quadTo(1f, 21f, 1f, 19f)
+                        lineTo(1f, 3.5f); quadTo(1f, 1.5f, 4f, 1.5f); close()
+                    }
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = 1.8f
+                    paint.strokeJoin = Paint.Join.ROUND
+                    paint.color = white
+                    canvas.drawPath(path, paint)
+                    paint.style = Paint.Style.STROKE
+                    canvas.drawRect(6f, 2.5f, 16f, 8f, paint)
+                    paint.style = Paint.Style.FILL
+                    paint.color = Color.rgb(65,190,110)
+                    canvas.drawRoundRect(5f, 12f, 17f, 19f, 1f, 1f, paint)
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = 1f
+                    paint.color = bg
+                    canvas.drawLine(8f, 14.5f, 14f, 14.5f, paint)
+                    canvas.drawLine(8f, 16.5f, 14f, 16.5f, paint)
+                }
+                canvas.restore()
+            }
+        }
 
     private fun actionButton(label: String, primary: Boolean, action: () -> Unit) = Button(this).apply {
         text = label; textSize = 12f; isAllCaps = false; setTypeface(null, Typeface.BOLD)
