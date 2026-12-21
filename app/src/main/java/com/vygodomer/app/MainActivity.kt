@@ -43,6 +43,7 @@ class MainActivity : Activity() {
     private lateinit var discountCards: HorizontalScrollView
     private lateinit var discountPagerControls: LinearLayout
     private var lastDiscountChart = emptyList<Pair<String, Double>>()
+    private var lastDiscountResults = emptyList<Triple<String, Double, Pair<Double, Double>>>()
     private lateinit var root: LinearLayout
     private lateinit var resultBox: LinearLayout
     private var resultPanelContainer: View? = null
@@ -637,7 +638,7 @@ class MainActivity : Activity() {
             renderComparison(lastComparison)
         }
         bestHeader.addView(toggle, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
-        val saveChart = toolbarIconButton(true, tr("Сохранить график")) { saveBestChoiceChart() }
+        val saveChart = toolbarIconButton(true, tr("Сохранить изображение")) { saveBestChoiceChart() }
         bestHeader.addView(saveChart, LinearLayout.LayoutParams(dp(34), dp(30)))
         resultBox.addView(bestHeader)
 
@@ -729,49 +730,70 @@ class MainActivity : Activity() {
     }
 
     private fun saveBestChoiceChart() {
-        if (lastComparison.size < 2) {
-            toast(tr("Сначала рассчитай сравнение товаров."))
-            return
-        }
+        if (lastComparison.isEmpty()) { toast(tr("Сначала рассчитай сравнение товаров.")); return }
         try {
-            val chartWidth = maxOf(dp(360), dp(lastComparison.size * 100))
-            val chartView = createBestChoiceChart(lastComparison)
-            val widthSpec = View.MeasureSpec.makeMeasureSpec(chartWidth, View.MeasureSpec.EXACTLY)
-            val heightSpec = View.MeasureSpec.makeMeasureSpec(dp(190), View.MeasureSpec.EXACTLY)
-            chartView.measure(widthSpec, heightSpec)
-            chartView.layout(0, 0, chartWidth, dp(190))
-            val bitmap = Bitmap.createBitmap(chartWidth, dp(190), Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-            canvas.drawColor(if (darkTheme) bg else Color.WHITE)
-            chartView.draw(canvas)
-
-            val fileName = "Vygodomer_chart_${System.currentTimeMillis()}.png"
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val values = ContentValues().apply {
-                    put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
-                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Выгодомер")
-                    put(MediaStore.Images.Media.IS_PENDING, 1)
+            val width = maxOf(dp(380), dp(lastComparison.size * 110))
+            val export = if (chartMode) createBestChoiceChart(lastComparison).also {
+                it.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(dp(210), View.MeasureSpec.EXACTLY))
+                it.layout(0, 0, width, dp(210))
+            } else LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); setBackgroundColor(if (darkTheme) bg else Color.WHITE)
+                addView(text(tr("ЛУЧШИЙ ВЫБОР") + " · " + lastComparison.first().first, 17, true, green))
+                lastComparison.forEachIndexed { index, item ->
+                    val color = bestChoiceColor(index, lastComparison.size)
+                    val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(9), dp(10), dp(9)); background = rounded(color, color, 8) }
+                    row.addView(text(item.first, 13, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f))
+                    row.addView(text(money(item.second), 13, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    row.addView(text(if (index == 0) "★" else "●", 14, true, Color.WHITE))
+                    addView(row, match().apply { topMargin = dp(5) })
                 }
-                val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                    ?: throw IllegalStateException("Не удалось создать файл")
-                contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                    ?: throw IllegalStateException("Не удалось записать файл")
-                values.clear()
-                values.put(MediaStore.Images.Media.IS_PENDING, 0)
-                contentResolver.update(uri, values, null, null)
-            } else {
-                val folder = File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "Выгодомер")
-                if (!folder.exists()) folder.mkdirs()
-                FileOutputStream(File(folder, fileName)).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            }
-            bitmap.recycle()
-            toast(tr("График сохранён в папку «Изображения/Выгодомер»."))
-        } catch (e: Exception) {
-            toast(tr("Не удалось сохранить график.") + " " + (e.message ?: ""))
-        }
+            }.also { it.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); it.layout(0, 0, width, it.measuredHeight) }
+            val bitmap = Bitmap.createBitmap(width, export.height.coerceAtLeast(dp(180)), Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap); canvas.drawColor(if (darkTheme) bg else Color.WHITE); export.draw(canvas)
+            saveResultImage(bitmap, "Vygodomer_comparison")
+        } catch (e: Exception) { toast(tr("Не удалось сохранить изображение.") + " " + (e.message ?: "")) }
     }
 
+    private fun saveDiscountChart() {
+        if (lastDiscountResults.isEmpty()) { toast(tr("Сначала рассчитай скидку.")); return }
+        try {
+            val width = maxOf(dp(380), dp(lastDiscountResults.size * 110))
+            val export = if (chartMode) createBestChoiceChart(lastDiscountChart).also {
+                it.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(dp(210), View.MeasureSpec.EXACTLY))
+                it.layout(0, 0, width, dp(210))
+            } else LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); setBackgroundColor(if (darkTheme) bg else Color.WHITE)
+                addView(text(tr("РЕЗУЛЬТАТ СКИДКИ") + " · " + lastDiscountResults.first().first, 17, true, green))
+                lastDiscountResults.forEachIndexed { index, item ->
+                    val color = bestChoiceColor(index, lastDiscountResults.size)
+                    val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(9), dp(10), dp(9)); background = rounded(color, color, 8) }
+                    row.addView(text(item.first, 14, true, Color.WHITE))
+                    row.addView(text(tr("К ОПЛАТЕ") + ": ${money(item.second - item.third.second)}", 17, true, Color.WHITE))
+                    row.addView(text(tr("Экономия") + ": ${money(item.third.second)}  ·  " + tr("скидка") + " ${money(item.third.first)}%", 12, false, Color.WHITE))
+                    addView(row, match().apply { topMargin = dp(6) })
+                }
+            }.also { it.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); it.layout(0, 0, width, it.measuredHeight) }
+            val bitmap = Bitmap.createBitmap(width, export.height.coerceAtLeast(dp(180)), Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap); canvas.drawColor(if (darkTheme) bg else Color.WHITE); export.draw(canvas)
+            saveResultImage(bitmap, "Vygodomer_discount")
+        } catch (e: Exception) { toast(tr("Не удалось сохранить изображение.") + " " + (e.message ?: "")) }
+    }
+
+    private fun saveResultImage(bitmap: Bitmap, prefix: String) {
+        try {
+            val fileName = "${prefix}_${System.currentTimeMillis()}.png"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply { put(MediaStore.Images.Media.DISPLAY_NAME, fileName); put(MediaStore.Images.Media.MIME_TYPE, "image/png"); put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Выгодомер"); put(MediaStore.Images.Media.IS_PENDING, 1) }
+                val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: throw IllegalStateException("Не удалось создать файл")
+                contentResolver.openOutputStream(uri)?.use { if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IllegalStateException("Не удалось записать файл") } ?: throw IllegalStateException("Не удалось открыть файл")
+                values.clear(); values.put(MediaStore.Images.Media.IS_PENDING, 0); contentResolver.update(uri, values, null, null)
+            } else {
+                val folder = File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "Выгодомер"); if (!folder.exists()) folder.mkdirs()
+                FileOutputStream(File(folder, fileName)).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+            bitmap.recycle(); toast(tr("Изображение сохранено в папку «Изображения/Выгодомер»."))
+        } catch (e: Exception) { bitmap.recycle(); throw e }
+    }
     private fun calculateDiscount() {
         if (discountProducts.isEmpty()) {
             addDiscountProduct(tr("ТОВАР") + " 1", "", "")
@@ -814,14 +836,15 @@ class MainActivity : Activity() {
                 .thenBy { it.second - it.third.second }
                 .thenBy { it.first.lowercase() }
         )
+        lastDiscountResults = sortedResults.toList()
         lastDiscountChart = sortedResults.map { it.first to it.third.second }
         resultBox.removeAllViews()
         val resultHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        resultHeader.addView(text(tr("РЕЗУЛЬТАТ СКИДКИ"), 11, true, green), LinearLayout.LayoutParams(0, dp(30), 1f))
+        resultHeader.addView(text(tr("РЕЗУЛЬТАТ СКИДКИ") + " · ${sortedResults.first().first}", 14, true, green), LinearLayout.LayoutParams(0, dp(34), 1f))
         resultHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderDiscountResults(results)
         }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
-        resultHeader.addView(toolbarIconButton(true, tr("Сохранить график")) { saveDiscountChart() }, LinearLayout.LayoutParams(dp(34), dp(30)))
+        resultHeader.addView(toolbarIconButton(true, tr("Сохранить изображение")) { saveDiscountChart() }, LinearLayout.LayoutParams(dp(34), dp(30)))
         resultBox.addView(resultHeader)
         if (chartMode) {
             val chart = createBestChoiceChart(lastDiscountChart)
