@@ -691,6 +691,7 @@ class MainActivity : Activity() {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderComparison(lastComparison)
         }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
         bestHeader.addView(toolbarIconButton(true, tr(if (chartMode) "Сохранить график" else "Сохранить список")) { saveBestChoiceChart() }, LinearLayout.LayoutParams(dp(32), dp(30)).apply { rightMargin = dp(3) })
+        bestHeader.addView(resultExpandButton(), LinearLayout.LayoutParams(dp(32), dp(32)))
         resultBox.addView(bestHeader)
 
         if (chartMode) {
@@ -969,6 +970,7 @@ class MainActivity : Activity() {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderDiscountResults(lastDiscountResults)
         }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
         resultHeader.addView(toolbarIconButton(true, tr(if (chartMode) "Сохранить график" else "Сохранить список")) { saveDiscountChart() }, LinearLayout.LayoutParams(dp(32), dp(30)).apply { rightMargin = dp(3) })
+        resultHeader.addView(resultExpandButton(), LinearLayout.LayoutParams(dp(32), dp(32)))
         resultBox.addView(resultHeader)
         if (chartMode) {
             val chart = createBestChoiceChart(lastDiscountResults.map { it.first to it.third.first })
@@ -1406,6 +1408,40 @@ class MainActivity : Activity() {
             canvas.drawLine(rightX, top, rightX, bottom, arrowPaint)
             canvas.drawLine(rightX - head, bottom - head, rightX, bottom, arrowPaint)
             canvas.drawLine(rightX + head, bottom - head, rightX, bottom, arrowPaint)
+        }
+    }
+
+    // Яркая контрастная стрелка переключения высоты панели результатов.
+    // Фон кнопки совпадает с поверхностью текущей цветовой схемы.
+    private fun resultExpandButton() = object : View(this) {
+        private val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(35, 35, 35); style = Paint.Style.STROKE
+            strokeWidth = dp(5).toFloat(); strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+        }
+        private val arrow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(255, 235, 59); style = Paint.Style.STROKE
+            strokeWidth = dp(2.8f).toFloat(); strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+        }
+        init {
+            background = rounded(panel2, panel2, 9)
+            contentDescription = if (resultExpanded) "Свернуть результаты" else "Развернуть результаты"
+            isClickable = true
+            setOnClickListener { toggleResultExpanded() }
+        }
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val cx = width / 2f
+            val cy = height / 2f
+            val d = dp(7).toFloat()
+            val path = android.graphics.Path().apply {
+                if (resultExpanded) {
+                    moveTo(cx - d, cy + d / 2); lineTo(cx, cy - d / 2); lineTo(cx + d, cy + d / 2)
+                } else {
+                    moveTo(cx - d, cy - d / 2); lineTo(cx, cy + d / 2); lineTo(cx + d, cy - d / 2)
+                }
+            }
+            canvas.drawPath(path, outline)
+            canvas.drawPath(path, arrow)
         }
     }
 
