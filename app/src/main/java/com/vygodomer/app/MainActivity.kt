@@ -682,9 +682,9 @@ class MainActivity : Activity() {
                 val color = bestChoiceColor(index, display.size)
                 val mark = when { max == min -> "★"; index == 0 -> "★"; index == display.lastIndex -> "▲"; else -> "●" }
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(6), dp(8), dp(6)); background = rounded(color, color, 7) }
-                row.addView(text(item.first, 11, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
-                row.addView(text(money(item.second), 12, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                row.addView(text(mark, 13, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
+                row.addView(text(item.first, 13, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
+                row.addView(text(money(item.second), 14, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                row.addView(text(mark, 15, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
                 table.addView(row, match().apply { bottomMargin = dp(3) })
             }
             val visibleRows = display.size.coerceAtMost(2)
@@ -717,7 +717,7 @@ class MainActivity : Activity() {
         val chart = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM; setPadding(dp(4), dp(2), dp(4), dp(2)) }
         items.forEachIndexed { index, item ->
             val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-            column.addView(text(money(item.second), 9, true, white).apply { gravity = Gravity.CENTER; maxLines = 1 }, LinearLayout.LayoutParams(-1, dp(20)))
+            column.addView(text(money(item.second), 10, true, white).apply { gravity = Gravity.CENTER; maxLines = 1 }, LinearLayout.LayoutParams(-1, dp(20)))
             val area = android.widget.FrameLayout(this)
             val heightPx = ((dp(94) * (item.second / maxValue)).toInt()).coerceAtLeast(dp(5))
             val barColor = bestChoiceColor(index, items.size)
@@ -725,7 +725,7 @@ class MainActivity : Activity() {
             area.addView(bar, android.widget.FrameLayout.LayoutParams(dp(22), heightPx, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
             column.addView(area, LinearLayout.LayoutParams(-1, 0, 1f))
             val label = if (item.first.length > 9) item.first.take(8) + "…" else item.first
-            column.addView(text(label, 9, true, muted).apply { gravity = Gravity.CENTER; maxLines = 1 }, LinearLayout.LayoutParams(-1, dp(22)))
+            column.addView(text(label, 10, true, muted).apply { gravity = Gravity.CENTER; maxLines = 1 }, LinearLayout.LayoutParams(-1, dp(22)))
             chart.addView(column, LinearLayout.LayoutParams(0, dp(150), 1f).apply { leftMargin = dp(1); rightMargin = dp(1) })
         }
         return chart
@@ -979,7 +979,7 @@ class MainActivity : Activity() {
                 }
                 val values = listOf(item.first, money(item.second - item.third.second), money(item.second), money(item.third.first) + "%", money(item.third.second))
                 values.forEachIndexed { i, value ->
-                    row.addView(text(value, 9, i == 0, Color.WHITE).apply {
+                    row.addView(text(value, 11, true, Color.WHITE).apply {
                         gravity = if (i == 0) Gravity.START else Gravity.CENTER
                         maxLines = 2
                         setPadding(dp(1), 0, dp(1), 0)
@@ -992,7 +992,7 @@ class MainActivity : Activity() {
             resultBox.addView(vertical, LinearLayout.LayoutParams(-1, listHeight).apply { topMargin = dp(1) })
         }
         val totalSaving = sortedResults.sumOf { it.third.second }
-        resultBox.addView(text("${sortedResults.size} · " + tr("ТОВАРОВ") + "   ·   " + tr("ОБЩАЯ ЭКОНОМИЯ") + ": ${money(totalSaving)}", 9, false, muted))
+        resultBox.addView(text("${sortedResults.size} · " + tr("ТОВАРОВ") + "   ·   " + tr("ОБЩАЯ ЭКОНОМИЯ") + ": ${money(totalSaving)}", 10, true, muted))
         applyResultPanelHeight()
     }
 
