@@ -850,10 +850,15 @@ class MainActivity : Activity() {
                 }
             }
             popupContent.addView(icon, LinearLayout.LayoutParams(dp(48), dp(48)))
-            popupContent.addView(text(tr(if (savedAsChart) "ГРАФИК СОХРАНЁН" else "СПИСОК СОХРАНЁН"), 11, true, green).apply {
+            popupContent.addView(text(tr(if (savedAsChart) "ГРАФИК СОХРАНЁН" else "СПИСОК СОХРАНЁН"), 12, true, if (darkTheme) Color.WHITE else Color.rgb(0, 88, 54)).apply {
                 gravity = Gravity.CENTER
-            }, LinearLayout.LayoutParams(-2, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
-            val popup = android.widget.PopupWindow(popupContent, dp(112), dp(104), false).apply {
+                textSize = 12f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                maxLines = 2
+                includeFontPadding = false
+                setPadding(dp(4), dp(2), dp(4), dp(2))
+            }, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+            val popup = android.widget.PopupWindow(popupContent, dp(176), dp(116), false).apply {
                 isOutsideTouchable = true
                 isFocusable = false
                 setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
