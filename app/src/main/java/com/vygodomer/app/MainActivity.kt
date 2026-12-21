@@ -1540,7 +1540,7 @@ class MainActivity : Activity() {
         val schemesEn = arrayOf("Emerald", "Dark blue", "Violet", "Ruby", "Amber", "Turquoise", "Ocean", "Graphite", "Rose", "Forest", "Sunset", "Indigo")
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(4)); setBackgroundColor(panel) }
         layout.addView(text(tr("НАЗВАНИЕ ПРИЛОЖЕНИЯ"), 12, true, white))
-        layout.addView(text(tr("ВЫГОДОМЕР"), 16, true, green).apply { setPadding(0, dp(2), 0, dp(10) })
+        layout.addView(text(tr("ВЫГОДОМЕР"), 16, true, green).apply { setPadding(0, dp(2), 0, dp(10)) })
         layout.addView(text(tr("ЯЗЫК ПРИЛОЖЕНИЯ"), 12, true, white))
         val language = Spinner(this).apply { adapter = themedAdapter(languages); setSelection(if (languageIndex == 2) 1 else 0) }
         layout.addView(language, match())
