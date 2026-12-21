@@ -74,6 +74,7 @@ class MainActivity : Activity() {
     private var green = Color.rgb(67, 220, 142)
     private var greenSoft = Color.rgb(37, 91, 72)
     private var blue = Color.rgb(72, 143, 205)
+    private var headerColor = Color.rgb(18, 105, 67)
     private val units = arrayOf("граммы (г)", "килограммы (кг)", "миллилитры (мл)", "литры (л)", "штуки (шт)")
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,7 +82,7 @@ class MainActivity : Activity() {
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         currentTab = savedInstanceState?.getInt("tab") ?: 0
         darkTheme = prefs.getBoolean("dark_theme", false)
-        themeIndex = prefs.getInt("theme_index", 0).coerceIn(0, 5)
+        themeIndex = prefs.getInt("theme_index", 0).coerceIn(0, 1)
         val savedLanguage = prefs.getInt("language_index", 1)
         languageIndex = if (savedLanguage == 2) 2 else 1
         applyThemeColors()
@@ -102,7 +103,7 @@ class MainActivity : Activity() {
             setBackgroundColor(bg)
         }
         val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        heading.background = rounded(Color.rgb(18, 105, 67), Color.rgb(18, 105, 67), 14)
+        heading.background = rounded(headerColor, headerColor, 14)
         heading.setPadding(dp(10), dp(5), dp(6), dp(5))
         heading.addView(text(tr("ВЫГОДОМЕР"), 17, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         heading.addView(actionButton("◐", false) { switchTheme() }, LinearLayout.LayoutParams(dp(42), dp(38)))
@@ -833,7 +834,7 @@ class MainActivity : Activity() {
         textSize = 15f
         setSingleLine(true)
         inputType = if (numeric) InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-        setTextColor(if (numeric) { if (darkTheme) Color.rgb(130, 245, 180) else Color.rgb(18, 105, 67) } else white)
+        setTextColor(if (numeric) green else white)
         setHintTextColor(muted)
         setPadding(dp(10), dp(7), dp(10), dp(7))
         background = rounded(if (darkTheme) Color.rgb(27, 41, 56) else Color.rgb(255, 255, 255), if (darkTheme) Color.rgb(67, 87, 105) else Color.rgb(190, 202, 211), 10)
@@ -856,12 +857,22 @@ class MainActivity : Activity() {
 
     private fun showSettings() {
         val languages = arrayOf("🇷🇺 Русский", "🇬🇧 English")
+        val schemes = arrayOf("Изумрудная", "Тёмно-синяя")
+        val schemesEn = arrayOf("Emerald", "Dark blue")
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(4)); setBackgroundColor(panel) }
         layout.addView(text(tr("ЯЗЫК ПРИЛОЖЕНИЯ"), 12, true, white))
         val language = Spinner(this).apply { adapter = themedAdapter(languages); setSelection(if (languageIndex == 2) 1 else 0) }
         layout.addView(language, match())
+        layout.addView(text(if (languageIndex == 2) "COLOR SCHEME" else "ЦВЕТОВАЯ СХЕМА", 12, true, white))
+        val scheme = Spinner(this).apply {
+            adapter = themedAdapter(if (languageIndex == 2) schemesEn else schemes)
+            setSelection(themeIndex)
+        }
+        layout.addView(scheme, match())
         val mode = actionButton(if (darkTheme) tr("ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ") else tr("СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ"), false) {
-            darkTheme = !darkTheme; prefs.edit().putBoolean("dark_theme", darkTheme).apply(); applyThemeColors()
+            darkTheme = !darkTheme
+            prefs.edit().putBoolean("dark_theme", darkTheme).apply()
+            applyThemeColors()
         }
         layout.addView(mode, match())
         val dialog = AlertDialog.Builder(this).setTitle(tr("НАСТРОЙКИ")).setView(layout)
@@ -871,7 +882,9 @@ class MainActivity : Activity() {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(white)
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 languageIndex = if (language.selectedItemPosition == 1) 2 else 1
-                prefs.edit().putInt("language_index", languageIndex).putBoolean("dark_theme", darkTheme).apply()
+                themeIndex = scheme.selectedItemPosition.coerceIn(0, 1)
+                prefs.edit().putInt("language_index", languageIndex).putInt("theme_index", themeIndex)
+                    .putBoolean("dark_theme", darkTheme).apply()
                 applyThemeColors(); dialog.dismiss(); buildScreen()
             }
             dialog.window?.setBackgroundDrawable(rounded(panel, panel2, 16))
@@ -889,14 +902,29 @@ class MainActivity : Activity() {
 
 
     private fun applyThemeColors() {
-        if (darkTheme) {
+        if (themeIndex == 1) {
+            // Dark blue palette: deep navy surfaces with clear blue accents.
+            if (darkTheme) {
+                bg = Color.rgb(10, 19, 36); panel = Color.rgb(17, 31, 54); panel2 = Color.rgb(27, 46, 76)
+                white = Color.rgb(240, 246, 255); muted = Color.rgb(161, 181, 211)
+                green = Color.rgb(91, 166, 255); greenSoft = Color.rgb(25, 54, 91)
+                blue = Color.rgb(105, 185, 255); headerColor = Color.rgb(23, 57, 103)
+            } else {
+                bg = Color.rgb(239, 245, 253); panel = Color.WHITE; panel2 = Color.rgb(224, 235, 250)
+                white = Color.rgb(27, 43, 67); muted = Color.rgb(91, 112, 143)
+                green = Color.rgb(39, 108, 190); greenSoft = Color.rgb(216, 231, 251)
+                blue = Color.rgb(48, 130, 213); headerColor = Color.rgb(40, 91, 157)
+            }
+        } else if (darkTheme) {
             bg = Color.rgb(20, 38, 32); panel = Color.rgb(29, 54, 44); panel2 = Color.rgb(40, 70, 57)
             white = Color.rgb(245, 250, 247); muted = Color.rgb(190, 211, 199)
             green = Color.rgb(68, 205, 132); greenSoft = Color.rgb(35, 91, 62); blue = Color.rgb(80, 155, 210)
+            headerColor = Color.rgb(18, 105, 67)
         } else {
             bg = Color.rgb(241, 248, 243); panel = Color.WHITE; panel2 = Color.rgb(226, 239, 229)
             white = Color.rgb(30, 55, 40); muted = Color.rgb(78, 103, 87)
             green = Color.rgb(24, 139, 78); greenSoft = Color.rgb(218, 241, 225); blue = Color.rgb(45, 116, 170)
+            headerColor = Color.rgb(18, 105, 67)
         }
     }
 
