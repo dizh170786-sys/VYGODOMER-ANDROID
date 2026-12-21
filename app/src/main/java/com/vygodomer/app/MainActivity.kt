@@ -929,7 +929,7 @@ class MainActivity : Activity() {
         lastDiscountChart = sortedResults.map { it.first to it.third.first }
         resultBox.removeAllViews()
         val resultHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        resultHeader.addView(text(tr("РЕЗУЛЬТАТ СКИДКИ") + " · ${sortedResults.first().first}", 13, true, green), LinearLayout.LayoutParams(0, dp(32), 1f))
+        resultHeader.addView(text(tr("РЕЗУЛЬТАТ СКИДКИ"), 14, true, green).apply {\n            maxLines = 1\n            ellipsize = android.text.TextUtils.TruncateAt.END\n            gravity = Gravity.CENTER_VERTICAL\n        }, LinearLayout.LayoutParams(0, dp(36), 1f))
         resultHeader.addView(sortIconButton { showDiscountSort() }, LinearLayout.LayoutParams(dp(38), dp(32)).apply { rightMargin = dp(4) })
         resultHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderDiscountResults(lastDiscountResults)
