@@ -36,7 +36,11 @@ import java.util.Locale
 
 class MainActivity : Activity() {
     private data class Product(val name: EditText, val price: EditText, val amount: EditText, val card: LinearLayout)
+    private data class DiscountProduct(val name: EditText, val price: EditText, val percent: EditText, val card: LinearLayout)
     private val products = mutableListOf<Product>()
+    private val discountProducts = mutableListOf<DiscountProduct>()
+    private lateinit var discountStrip: LinearLayout
+    private lateinit var discountCards: HorizontalScrollView
     private lateinit var root: LinearLayout
     private lateinit var resultBox: LinearLayout
     private lateinit var workArea: LinearLayout
@@ -285,14 +289,136 @@ class MainActivity : Activity() {
      }
     private fun buildDiscount() {
         workArea.addView(text(tr("РАСЧЁТ СКИДКИ"), 12, true, muted))
-        val savedPrice = prefs.getString("discount_price", "") ?: ""
-        val savedPercent = prefs.getString("discount_percent", "") ?: ""
-        discountPrice = field(tr("Цена до скидки"), true).apply { setText(savedPrice) }
-        discountPercent = field(tr("Скидка в процентах"), true).apply { setText(savedPercent) }
-        workArea.addView(discountPrice, match().apply { topMargin = dp(10) })
-        workArea.addView(discountPercent, match().apply { topMargin = dp(8) })
-        workArea.addView(text(tr("Итог, экономия и процент будут показаны в верхней карточке."), 12, false, muted))
-        workArea.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+        discountStrip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.TOP
+        }
+        discountCards = HorizontalScrollView(this).apply {
+            isFillViewport = false
+            isHorizontalScrollBarEnabled = true
+            clipChildren = false
+            clipToPadding = false
+            addView(discountStrip)
+        }
+        workArea.addView(discountCards, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) })
+        val saved = loadDiscountProducts()
+        if (saved.isEmpty()) {
+            val legacyPrice = prefs.getString("discount_price", "") ?: ""
+            val legacyPercent = prefs.getString("discount_percent", "") ?: ""
+            addDiscountProduct(tr("ТОВАР") + " 1", legacyPrice, legacyPercent)
+        } else {
+            saved.forEach {
+                addDiscountProduct(
+                    localizeGeneratedProductName(it.optString("name")),
+                    it.optString("price"),
+                    it.optString("percent")
+                )
+            }
+        }
+    }
+
+    private fun addDiscountProduct(label: String, priceValue: String, percentValue: String) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(9), dp(10), dp(9))
+            background = rounded(panel, panel2, 14)
+        }
+        val index = discountProducts.size + 1
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(2), 0, 0, dp(4))
+        }
+        val numberBadge = TextView(this).apply {
+            text = "$index"
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = rounded(green, green, 18)
+        }
+        header.addView(numberBadge, LinearLayout.LayoutParams(dp(30), dp(30)).apply { rightMargin = dp(8) })
+        header.addView(text(tr("ТОВАР") + " $index", 14, true, green), LinearLayout.LayoutParams(0, dp(34), 1f))
+        val remove = Button(this).apply {
+            text = "⌫"
+            isAllCaps = false
+            textSize = 15f
+            setTextColor(if (darkTheme) Color.rgb(226, 150, 150) else Color.rgb(165, 76, 76))
+            minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
+            setPadding(0, 0, 0, 0)
+            background = rounded(
+                if (darkTheme) Color.rgb(75, 48, 52) else Color.rgb(250, 238, 238),
+                if (darkTheme) Color.rgb(95, 58, 62) else Color.rgb(235, 215, 215), 10
+            )
+            setOnClickListener {
+                if (discountProducts.size <= 1) {
+                    toast(tr("Для расчёта скидки нужен минимум один товар."))
+                    return@setOnClickListener
+                }
+                discountProducts.removeAll { it.card === card }
+                discountStrip.removeView(card)
+                renumberDiscountProducts()
+                persistDiscount()
+            }
+        }
+        header.addView(remove, LinearLayout.LayoutParams(dp(28), dp(26)))
+        card.addView(header)
+        val separator = View(this).apply {
+            setBackgroundColor(if (darkTheme) Color.rgb(61, 82, 72) else Color.rgb(218, 229, 222))
+        }
+        card.addView(separator, LinearLayout.LayoutParams(-1, dp(1)).apply { bottomMargin = dp(8) })
+
+        val name = field(tr("Название товара"), false).apply { setText(label) }
+        val price = field(tr("Цена до скидки"), true).apply { setText(priceValue) }
+        val percent = field(tr("Скидка в процентах"), true).apply { setText(percentValue) }
+        val fieldsScroll = ScrollView(this).apply {
+            isFillViewport = false
+            isVerticalScrollBarEnabled = true
+            isSmoothScrollingEnabled = true
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            clipToPadding = false
+        }
+        val fields = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fields.addView(name, match().apply { bottomMargin = dp(8) })
+        fields.addView(text(tr("ЦЕНА ДО СКИДКИ"), 10, true, muted).apply {
+            setPadding(dp(2), dp(2), 0, dp(2))
+        })
+        fields.addView(price, match().apply { bottomMargin = dp(8) })
+        fields.addView(text(tr("СКИДКА"), 10, true, muted).apply {
+            setPadding(dp(2), dp(2), 0, dp(2))
+        })
+        fields.addView(percent, match())
+        fieldsScroll.addView(fields)
+        listOf(name, price, percent).forEach { input ->
+            input.setOnFocusChangeListener { focusedView, hasFocus ->
+                if (hasFocus) fieldsScroll.post {
+                    val rect = Rect(0, 0, focusedView.width, focusedView.height)
+                    fields.offsetDescendantRectToMyCoords(focusedView, rect)
+                    fieldsScroll.requestChildRectangleOnScreen(fields, rect, true)
+                }
+            }
+        }
+        card.addView(fieldsScroll, LinearLayout.LayoutParams(-1, dp(190)))
+        discountProducts.add(DiscountProduct(name, price, percent, card))
+        val cardWidth = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 58
+        discountStrip.addView(card, LinearLayout.LayoutParams(dp(cardWidth), ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { rightMargin = dp(8) })
+        val watcher = object : TextWatcher {
+            override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) { persistDiscount() }
+            override fun afterTextChanged(value: Editable?) {}
+        }
+        name.addTextChangedListener(watcher)
+        price.addTextChangedListener(watcher)
+        percent.addTextChangedListener(watcher)
+    }
+
+    private fun renumberDiscountProducts() {
+        discountProducts.forEachIndexed { index, product ->
+            val header = product.card.getChildAt(0) as LinearLayout
+            (header.getChildAt(0) as TextView).text = "${index + 1}"
+            (header.getChildAt(1) as TextView).text = tr("ТОВАР") + " ${index + 1}"
+        }
     }
 
     private fun localizeGeneratedProductName(name: String): String {
@@ -403,6 +529,12 @@ class MainActivity : Activity() {
         actionRow.addView(calculate, LinearLayout.LayoutParams(0, dp(62), 2f).apply { rightMargin = dp(5) })
         if (currentTab == 0) {
             actionRow.addView(actionButton("+  " + tr("ДОБАВИТЬ ТОВАР"), false) { addProduct(tr("ТОВАР") + " " + (products.size + 1), "", ""); horizontalCards.post { horizontalCards.fullScroll(View.FOCUS_RIGHT) }; persistProducts() }, LinearLayout.LayoutParams(0, dp(62), 1f).apply { leftMargin = dp(5) })
+        } else {
+            actionRow.addView(actionButton("+  " + tr("ДОБАВИТЬ ТОВАР"), false) {
+                addDiscountProduct(tr("ТОВАР") + " " + (discountProducts.size + 1), "", "")
+                discountCards.post { discountCards.fullScroll(View.FOCUS_RIGHT) }
+                persistDiscount()
+            }, LinearLayout.LayoutParams(0, dp(62), 1f).apply { leftMargin = dp(5) })
         }
         bar.addView(actionRow, LinearLayout.LayoutParams(-1, dp(62)).apply { leftMargin = dp(8); rightMargin = dp(8); bottomMargin = dp(4) })
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
@@ -591,21 +723,48 @@ class MainActivity : Activity() {
     }
 
     private fun calculateDiscount() {
-        val price = number(discountPrice); val percent = number(discountPercent)
-        if (price == null || percent == null || price < 0 || percent < 0 || percent > 100) { toast(tr("Проверь цену и скидку от 0 до 100%.")); return }
-        val saving = price * percent / 100.0
-        resultPlain = tr("ЦЕНА ДО СКИДКИ") + ": ${money(price)}\n" + tr("СКИДКА") + ": ${money(percent)}%\n" + tr("ЭКОНОМИЯ") + ": ${money(saving)}\n" + tr("К ОПЛАТЕ") + ": ${money(price - saving)}"
+        if (discountProducts.isEmpty()) {
+            addDiscountProduct(tr("ТОВАР") + " 1", "", "")
+        }
+        val results = mutableListOf<Triple<String, Double, Pair<Double, Double>>>()
+        discountProducts.forEachIndexed { index, product ->
+            val name = product.name.text.toString().trim()
+            val price = number(product.price)
+            val percent = number(product.percent)
+            if (name.isBlank() || price == null || percent == null || price <= 0 || percent < 0 || percent > 100) {
+                toast(tr("Проверь название, цену и скидку от 0 до 100%.") + " · " + (index + 1))
+                return
+            }
+            val saving = price * percent / 100.0
+            results.add(Triple(name, price, Pair(percent, saving)))
+        }
+        resultPlain = results.joinToString("\n\n") { item ->
+            "${item.first}\n" + tr("ЦЕНА ДО СКИДКИ") + ": ${money(item.second)}\n" +
+                tr("СКИДКА") + ": ${money(item.third.first)}%\n" +
+                tr("ЭКОНОМИЯ") + ": ${money(item.third.second)}\n" +
+                tr("К ОПЛАТЕ") + ": ${money(item.second - item.third.second)}"
+        }
         prefs.edit().putString("last_discount_result", resultPlain).apply()
-        renderDiscountResult(price, percent, saving)
+        renderDiscountResults(results)
         persistDiscount()
         autoSaveHistory(1, resultPlain)
     }
 
-    private fun renderDiscountResult(price: Double, percent: Double, saving: Double) {
+    private fun renderDiscountResults(results: List<Triple<String, Double, Pair<Double, Double>>>) {
         resultBox.removeAllViews()
-        resultBox.addView(text(tr("ИТОГО К ОПЛАТЕ"), 11, true, muted))
-        resultBox.addView(text(money(price - saving), 27, true, green))
-        resultBox.addView(text(tr("Экономия") + " ${money(saving)}  ·  " + tr("скидка") + " ${money(percent)}%", 12, true, white))
+        resultBox.addView(text(tr("РЕЗУЛЬТАТ СКИДКИ"), 11, true, muted))
+        results.forEachIndexed { index, item ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(8), dp(5), dp(8), dp(5))
+                background = rounded(panel2, panel2, 8)
+            }
+            row.addView(text(item.first, 12, true, green))
+            row.addView(text(tr("К ОПЛАТЕ") + ": ${money(item.second - item.third.second)}", 17, true, white))
+            row.addView(text(tr("Экономия") + ": ${money(item.third.second)}  ·  " +
+                tr("скидка") + " ${money(item.third.first)}%", 11, false, muted))
+            resultBox.addView(row, match().apply { topMargin = if (index == 0) dp(4) else dp(5) })
+        }
     }
 
     private fun renderPlain(value: String) {
@@ -623,7 +782,11 @@ class MainActivity : Activity() {
             val input = JSONArray()
             products.forEach { input.put(JSONObject().put("name", it.name.text.toString()).put("price", it.price.text.toString()).put("amount", it.amount.text.toString())) }
             item.put("products", input).put("unit", unitSpinner.selectedItemPosition)
-        } else item.put("price", discountPrice.text.toString()).put("percent", discountPercent.text.toString())
+        } else {
+            val input = JSONArray()
+            discountProducts.forEach { input.put(JSONObject().put("name", it.name.text.toString()).put("price", it.price.text.toString()).put("percent", it.percent.text.toString())) }
+            item.put("discountProducts", input)
+        }
         arr.put(item)
         while (arr.length() > 100) arr.remove(0)
         prefs.edit().putString("saved_results", arr.toString()).apply()
@@ -769,13 +932,29 @@ class MainActivity : Activity() {
             val hs = workArea.getChildAt(1) as? HorizontalScrollView
             hs?.post { hs.scrollTo(0, 0) }
         } else {
-            discountPrice.setText(obj.optString("price"))
-            discountPercent.setText(obj.optString("percent"))
+            discountStrip.removeAllViews()
+            discountProducts.clear()
+            val arr = obj.optJSONArray("discountProducts")
+            if (arr != null && arr.length() > 0) {
+                for (i in 0 until arr.length()) {
+                    val p = arr.getJSONObject(i)
+                    addDiscountProduct(localizeGeneratedProductName(p.optString("name")),
+                        p.optString("price"), p.optString("percent"))
+                }
+            } else {
+                addDiscountProduct(tr("ТОВАР") + " 1", obj.optString("price"), obj.optString("percent"))
+            }
             prefs.edit().putString("last_discount_result", resultPlain).apply()
-            val price = number(discountPrice); val percent = number(discountPercent)
-            if (price != null && percent != null) renderDiscountResult(price, percent, price * percent / 100.0) else renderPlain(resultPlain)
+            val restoredResults = discountProducts.mapNotNull { p ->
+                val price = number(p.price)
+                val percent = number(p.percent)
+                if (price != null && percent != null && p.name.text.isNotBlank() && price > 0 && percent in 0.0..100.0)
+                    Triple(p.name.text.toString(), price, Pair(percent, price * percent / 100.0))
+                else null
+            }
+            if (restoredResults.isNotEmpty()) renderDiscountResults(restoredResults) else renderPlain(resultPlain)
         }
-        persistProducts()
+        if (tab == 0) persistProducts() else persistDiscount()
         toast(tr("Расчёт восстановлен. Можно изменить данные и рассчитать заново."))
         if (historyOpen) populateHistory()
     }
@@ -792,9 +971,12 @@ class MainActivity : Activity() {
     }
 
     private fun clearDiscount() {
-        discountPrice.setText(""); discountPercent.setText("")
+        discountStrip.removeAllViews()
+        discountProducts.clear()
+        addDiscountProduct(tr("ТОВАР") + " 1", "", "")
         resultPlain = ""
-        prefs.edit().putString("last_discount_result", "").putString("discount_price", "").putString("discount_percent", "").apply()
+        prefs.edit().putString("last_discount_result", "").putString("discount_price", "")
+            .putString("discount_percent", "").putString("discount_products", "[]").apply()
         resultBox.removeAllViews()
         resultBox.addView(text(tr("Результат появится здесь после расчёта."), 13, false, muted))
     }
@@ -811,12 +993,29 @@ class MainActivity : Activity() {
         return (0 until arr.length()).map { arr.getJSONObject(it) }
     }
 
+    private fun loadDiscountProducts(): List<JSONObject> {
+        val arr = JSONArray(prefs.getString("discount_products", "[]"))
+        return (0 until arr.length()).map { arr.getJSONObject(it) }
+    }
+
     private fun persistDiscount() {
-        prefs.edit().putString("discount_price", discountPrice.text.toString()).putString("discount_percent", discountPercent.text.toString()).apply()
+        if (currentTab != 1 || !::discountStrip.isInitialized) return
+        val arr = JSONArray()
+        discountProducts.forEach {
+            arr.put(JSONObject().put("name", it.name.text.toString())
+                .put("price", it.price.text.toString())
+                .put("percent", it.percent.text.toString()))
+        }
+        val first = discountProducts.firstOrNull()
+        prefs.edit()
+            .putString("discount_products", arr.toString())
+            .putString("discount_price", first?.price?.text?.toString() ?: "")
+            .putString("discount_percent", first?.percent?.text?.toString() ?: "")
+            .apply()
     }
 
     private fun tabButton(label: String, tab: Int) = actionButton(label, currentTab == tab) {
-        if (currentTab == 0) persistProducts() else if (::discountPrice.isInitialized) persistDiscount()
+        if (currentTab == 0) persistProducts() else persistDiscount()
         currentTab = tab
         resultPlain = prefs.getString(if (tab == 0) "last_result" else "last_discount_result", "") ?: ""
         historyOpen = false
@@ -967,7 +1166,7 @@ class MainActivity : Activity() {
     }
 
     private fun switchTheme() {
-        if (currentTab == 0) persistProducts() else if (::discountPrice.isInitialized) persistDiscount()
+        if (currentTab == 0) persistProducts() else persistDiscount()
         darkTheme = !darkTheme
         prefs.edit().putBoolean("dark_theme", darkTheme).apply()
         applyThemeColors()
@@ -1059,6 +1258,9 @@ class MainActivity : Activity() {
             "Комментарий к расчёту" to "Calculation comment",
             "Расчёт восстановлен. Можно изменить данные и рассчитать заново." to "Calculation restored. You can edit the values and calculate again.",
             "СРАВНЕНИЕ" to "COMPARISON", "Результат появится здесь после расчёта." to "The result will appear here after calculation.",
+            "Для расчёта скидки нужен минимум один товар." to "At least one product is required to calculate a discount.",
+            "Проверь название, цену и скидку от 0 до 100%." to "Check the product name, price and discount from 0 to 100%.",
+            "ЦЕНА ДО СКИДКИ" to "PRICE BEFORE DISCOUNT", "РЕЗУЛЬТАТ СКИДКИ" to "DISCOUNT RESULT",
             "ЕДИНИЦА ИЗМЕРЕНИЯ ДЛЯ ВСЕХ ТОВАРОВ" to "UNIT FOR ALL PRODUCTS",
             "РАСЧЁТ СКИДКИ" to "DISCOUNT CALCULATION", "Цена до скидки" to "Price before discount",
             "Скидка в процентах" to "Discount percentage", "Название товара" to "Product name",
