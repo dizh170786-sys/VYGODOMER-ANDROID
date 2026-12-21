@@ -180,6 +180,7 @@ class MainActivity : Activity() {
         keyboardShiftUnitRow = if (::unitRowView.isInitialized) unitRowView else null
         keyboardShiftCards = when (currentTab) { 0 -> if (::horizontalCards.isInitialized) horizontalCards else null; else -> if (::discountCards.isInitialized) discountCards else null }
         keyboardShiftApplied = 0f
+        keyboardWasVisible = false
         root.viewTreeObserver.addOnGlobalLayoutListener {
             updateKeyboardCardPosition(root)
         }
@@ -204,13 +205,21 @@ class MainActivity : Activity() {
         val keyboardVisible = (rootBottom - keyboardTop) > dp(140)
 
         val cards = keyboardShiftCards
-        val firstCard = if (currentTab == 0) products.firstOrNull()?.card else discountProducts.firstOrNull()?.card
-        val shift = if (keyboardVisible && cards != null && firstCard != null) {
+        // Use the card that actually owns the focused field. In the discount tab
+        // the pager can be on a later product, so using the first card may measure
+        // an off-screen child and leave the visible card behind the keyboard.
+        val activeCard = if (currentTab == 0) {
+            products.firstOrNull { it.name.hasFocus() || it.price.hasFocus() || it.amount.hasFocus() }?.card
+                ?: products.firstOrNull()?.card
+        } else {
+            discountProducts.firstOrNull { it.name.hasFocus() || it.price.hasFocus() || it.percent.hasFocus() }?.card
+                ?: discountProducts.firstOrNull()?.card
+        }
+        val shift = if (keyboardVisible && cards != null && activeCard != null) {
             val cardLocation = IntArray(2)
-            firstCard.getLocationOnScreen(cardLocation)
-            // Measure the unshifted card edge so repeated insets/layout callbacks
-            // never accumulate translations.
-            val naturalCardBottom = cardLocation[1] + firstCard.height + keyboardShiftApplied
+            activeCard.getLocationOnScreen(cardLocation)
+            // Restore the previous translation before calculating the new offset.
+            val naturalCardBottom = cardLocation[1] + activeCard.height + keyboardShiftApplied
             (naturalCardBottom - keyboardTop).coerceAtLeast(0f)
         } else 0f
 
@@ -296,6 +305,8 @@ class MainActivity : Activity() {
         discountStrip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.TOP
+            clipChildren = false
+            clipToPadding = false
         }
         discountCards = HorizontalScrollView(this).apply {
             isFillViewport = false
