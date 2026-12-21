@@ -644,12 +644,35 @@ class MainActivity : Activity() {
 
     private fun showComparisonSort() {
         val choices = arrayOf(tr("Сначала самая низкая цена"), tr("Сначала самая высокая цена"), tr("Название А–Я"))
-        AlertDialog.Builder(this).setTitle(tr("Сортировка результатов"))
-            .setSingleChoiceItems(choices, comparisonSortIndex) { dialog, which ->
-                comparisonSortIndex = which
-                renderComparison(sortComparisonResults(lastComparison))
-                dialog.dismiss()
-            }.setNegativeButton(tr("ОТМЕНА"), null).show()
+        showThemedSortDialog(choices, comparisonSortIndex) { which ->
+            comparisonSortIndex = which
+            renderComparison(sortComparisonResults(lastComparison))
+        }
+    }
+
+    private fun showThemedSortDialog(choices: Array<String>, selected: Int, onSelect: (Int) -> Unit) {
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(tr("Сортировка результатов"))
+            .setSingleChoiceItems(choices, selected) { d, which -> onSelect(which); d.dismiss() }
+            .setNegativeButton(tr("ОТМЕНА"), null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(rounded(panel, panel2, 16))
+            dialog.window?.setDimAmount(0.45f)
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(green)
+            val list = dialog.listView
+            list.setBackgroundColor(panel)
+            list.divider = android.graphics.drawable.ColorDrawable(panel2)
+            list.dividerHeight = dp(1)
+            for (i in 0 until list.childCount) {
+                val row = list.getChildAt(i)
+                if (row is android.widget.CheckedTextView) {
+                    row.setTextColor(if (darkTheme) Color.WHITE else Color.rgb(35, 48, 43))
+                    row.setCheckMarkTintList(android.content.res.ColorStateList.valueOf(green))
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun sortDiscountResults(items: List<Triple<String, Double, Pair<Double, Double>>>): List<Triple<String, Double, Pair<Double, Double>>> =
@@ -662,12 +685,10 @@ class MainActivity : Activity() {
 
     private fun showDiscountSort() {
         val choices = arrayOf(tr("Наибольший процент скидки"), tr("Наибольшая экономия"), tr("Самая низкая цена со скидкой"), tr("Название А–Я"))
-        AlertDialog.Builder(this).setTitle(tr("Сортировка результатов"))
-            .setSingleChoiceItems(choices, discountSortIndex) { dialog, which ->
-                discountSortIndex = which
-                renderDiscountResults(lastDiscountResults)
-                dialog.dismiss()
-            }.setNegativeButton(tr("ОТМЕНА"), null).show()
+        showThemedSortDialog(choices, discountSortIndex) { which ->
+            discountSortIndex = which
+            renderDiscountResults(lastDiscountResults)
+        }
     }
 
     private fun renderComparison(sorted: List<Pair<String, Double>>) {
