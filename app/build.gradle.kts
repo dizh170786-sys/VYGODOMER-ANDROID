@@ -23,7 +23,8 @@ android {
             }
             storePassword = System.getenv("KEYSTORE_PASSWORD")
             keyAlias = System.getenv("KEY_ALIAS")
-            keyPassword = System.getenv("KEY_PASSWORD")
+            // PKCS12 uses the keystore password for its private-key entry.
+            keyPassword = storePassword
         }
     }
 
