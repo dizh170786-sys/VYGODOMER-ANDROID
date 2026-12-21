@@ -890,9 +890,9 @@ class MainActivity : Activity() {
                 lastComparison.forEachIndexed { index, item ->
                     val color = bestChoiceColor(index, lastComparison.size)
                     val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(9), dp(10), dp(9)); background = if (index == 0) winnerRowBackground(color, 8) else rounded(color, color, 8) }
-                    row.addView(text(item.first, 13, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f))
-                    row.addView(text(money(item.second), 13, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                    row.addView(text(if (index == 0) "★" else "●", 14, true, Color.WHITE))
+                    row.addView(text(if (index == 0) "★  " + item.first else item.first, 14, true, if (index == 0) Color.rgb(255, 231, 155) else Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f))
+                    row.addView(text(money(item.second), 14, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    row.addView(text(if (index == 0) "★" else "●", 14, true, if (index == 0) Color.rgb(255, 231, 155) else Color.WHITE))
                     addView(row, match().apply { topMargin = dp(5) })
                 }
             }.also { it.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); it.layout(0, 0, width, it.measuredHeight) }
@@ -919,9 +919,10 @@ class MainActivity : Activity() {
                 addView(header, match().apply { topMargin = dp(8) })
                 lastDiscountResults.forEachIndexed { index, item ->
                     val color = bestChoiceColor(index, lastDiscountResults.size)
-                    val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), dp(9), dp(6), dp(9)); background = rounded(color, color, 7) }
+                    val winner = index == 0
+                    val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), dp(9), dp(6), dp(9)); background = if (winner) winnerRowBackground(color, 8) else rounded(color, color, 8) }
                     val values = listOf(item.first, compactMoney(item.second - item.third.second), compactMoney(item.second), compactMoney(item.third.first), compactMoney(item.third.second))
-                    values.forEachIndexed { i, value -> row.addView(text(value, 12, i != 0, Color.WHITE), LinearLayout.LayoutParams(dp(widths[i]), ViewGroup.LayoutParams.WRAP_CONTENT)) }
+                    values.forEachIndexed { i, value -> row.addView(text(if (winner && i == 0) "★ " + value else value, 13, i != 0, if (winner && i == 0) Color.rgb(255, 231, 155) else Color.WHITE), LinearLayout.LayoutParams(dp(widths[i]), ViewGroup.LayoutParams.WRAP_CONTENT)) }
                     addView(row, match().apply { topMargin = dp(4) })
                 }
             }.also { it.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); it.layout(0, 0, width, it.measuredHeight) }
