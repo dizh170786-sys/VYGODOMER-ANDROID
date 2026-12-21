@@ -756,7 +756,7 @@ class MainActivity : Activity() {
             }.also { it.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); it.layout(0, 0, width, it.measuredHeight) }
             val bitmap = Bitmap.createBitmap(width, export.height.coerceAtLeast(dp(180)), Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap); canvas.drawColor(if (darkTheme) bg else Color.WHITE); export.draw(canvas)
-            saveResultImage(bitmap, "Vygodomer_comparison")
+            saveResultImage(bitmap, "Vygodomer_comparison", chartMode)
         } catch (e: Exception) { toast(tr("Не удалось сохранить изображение.") + " " + (e.message ?: "")) }
     }
 
@@ -785,11 +785,11 @@ class MainActivity : Activity() {
             }.also { it.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); it.layout(0, 0, width, it.measuredHeight) }
             val bitmap = Bitmap.createBitmap(width, export.height.coerceAtLeast(dp(180)), Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap); canvas.drawColor(if (darkTheme) bg else Color.WHITE); export.draw(canvas)
-            saveResultImage(bitmap, "Vygodomer_discount")
+            saveResultImage(bitmap, "Vygodomer_discount", chartMode)
         } catch (e: Exception) { toast(tr("Не удалось сохранить изображение.") + " " + (e.message ?: "")) }
     }
 
-    private fun saveResultImage(bitmap: Bitmap, prefix: String) {
+    private fun saveResultImage(bitmap: Bitmap, prefix: String, savedAsChart: Boolean) {
         try {
             val fileName = "${prefix}_${System.currentTimeMillis()}.png"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -801,9 +801,69 @@ class MainActivity : Activity() {
                 val folder = File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "Выгодомер"); if (!folder.exists()) folder.mkdirs()
                 FileOutputStream(File(folder, fileName)).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }
-            bitmap.recycle(); toast(tr("Изображение сохранено в папку «Изображения/Выгодомер»."))
+            bitmap.recycle()
+            toast(tr("Изображение сохранено в папку «Изображения/Выгодомер»."))
+            showSavedContentPopup(savedAsChart)
         } catch (e: Exception) { bitmap.recycle(); throw e }
     }
+
+    private fun showSavedContentPopup(savedAsChart: Boolean) {
+        try {
+            val popupContent = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(18), dp(14), dp(18), dp(12))
+                background = rounded(if (darkTheme) panel2 else Color.WHITE, if (darkTheme) panel2 else Color.WHITE, 16)
+                elevation = dp(12).toFloat()
+            }
+            val icon = object : View(this) {
+                private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                override fun onDraw(canvas: Canvas) {
+                    super.onDraw(canvas)
+                    canvas.save()
+                    canvas.scale(width / 48f, height / 48f)
+                    if (savedAsChart) {
+                        val colors = intArrayOf(Color.rgb(235,75,75), Color.rgb(245,174,45), Color.rgb(65,190,110), Color.rgb(65,145,230))
+                        val heights = floatArrayOf(17f, 27f, 39f, 23f)
+                        for (i in 0..3) {
+                            iconPaint.style = Paint.Style.FILL
+                            iconPaint.color = colors[i]
+                            val x = 5f + i * 10f
+                            canvas.drawRoundRect(x, 43f-heights[i], x+7f, 43f, 2f, 2f, iconPaint)
+                        }
+                        iconPaint.color = if (darkTheme) Color.WHITE else Color.DKGRAY
+                        iconPaint.strokeWidth = 2.2f
+                        canvas.drawLine(3f, 44f, 45f, 44f, iconPaint)
+                    } else {
+                        iconPaint.color = green
+                        iconPaint.style = Paint.Style.STROKE
+                        iconPaint.strokeWidth = 3f
+                        iconPaint.strokeJoin = Paint.Join.ROUND
+                        canvas.drawRoundRect(5f, 5f, 43f, 43f, 5f, 5f, iconPaint)
+                        iconPaint.style = Paint.Style.FILL
+                        for (y in floatArrayOf(15f, 24f, 33f)) {
+                            canvas.drawCircle(12f, y, 2f, iconPaint)
+                            canvas.drawRoundRect(19f, y-2f, 37f, y+2f, 2f, 2f, iconPaint)
+                        }
+                    }
+                    canvas.restore()
+                }
+            }
+            popupContent.addView(icon, LinearLayout.LayoutParams(dp(48), dp(48)))
+            popupContent.addView(text(tr(if (savedAsChart) "ГРАФИК СОХРАНЁН" else "СПИСОК СОХРАНЁН"), 11, true, green).apply {
+                gravity = Gravity.CENTER
+            }, LinearLayout.LayoutParams(-2, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+            val popup = android.widget.PopupWindow(popupContent, dp(112), dp(104), false).apply {
+                isOutsideTouchable = true
+                isFocusable = false
+                setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+                elevation = dp(14).toFloat()
+            }
+            popup.showAtLocation(window.decorView, Gravity.CENTER, 0, 0)
+            popupContent.postDelayed({ if (popup.isShowing) popup.dismiss() }, 1100)
+        } catch (_: Exception) { }
+    }
+
     private fun calculateDiscount() {
         if (discountProducts.isEmpty()) {
             addDiscountProduct(tr("ТОВАР") + " 1", "", "")
