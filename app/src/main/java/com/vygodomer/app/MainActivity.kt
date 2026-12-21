@@ -1569,16 +1569,15 @@ class MainActivity : Activity() {
             when (event.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> { downY = event.y; false }
                 android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    val swipeDirection = if (event.actionMasked == android.view.MotionEvent.ACTION_UP && kotlin.math.abs(event.y - downY) > dp(18)) {
+                        if (event.y < downY) 1 else -1
+                    } else 0
                     scroll.post {
                         val cards = (0 until strip.childCount).map { strip.getChildAt(it) }
                         if (cards.isNotEmpty()) {
                             val current = scroll.scrollY
-                            val target = cards.minByOrNull { kotlin.math.abs(it.top - current) }?.top ?: current
-                            val direction = if (event.actionMasked == android.view.MotionEvent.ACTION_UP && kotlin.math.abs(event.y - downY) > dp(18)) {
-                                if (event.y < downY) 1 else -1
-                            } else 0
-                            val index = cards.indexOfFirst { it.top >= target }.let { if (it < 0) cards.lastIndex else it }
-                            val next = (index + direction).coerceIn(0, cards.lastIndex)
+                            val index = cards.indices.minByOrNull { kotlin.math.abs(cards[it].top - current) } ?: 0
+                            val next = (index + swipeDirection).coerceIn(0, cards.lastIndex)
                             scroll.smoothScrollTo(0, cards[next].top)
                         }
                     }
