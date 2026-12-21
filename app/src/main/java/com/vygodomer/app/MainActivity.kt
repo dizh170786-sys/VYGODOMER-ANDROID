@@ -92,6 +92,7 @@ class MainActivity : Activity() {
     private val discountProducts = mutableListOf<DiscountProduct>()
     private lateinit var discountStrip: LinearLayout
     private lateinit var discountCards: HorizontalScrollView
+    private lateinit var discountVerticalCards: ScrollView
     private lateinit var discountPagerControls: LinearLayout
     private var lastDiscountChart = emptyList<Pair<String, Double>>()
     private var lastDiscountResults = emptyList<Triple<String, Double, Pair<Double, Double>>>()
@@ -160,6 +161,7 @@ class MainActivity : Activity() {
     private fun buildScreen() {
         products.clear()
         discountProducts.clear()
+        allProductsMode = prefs.getBoolean("all_products_mode", false)
         productFieldScrolls.clear()
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -263,7 +265,7 @@ class MainActivity : Activity() {
         // input card is lifted above the keyboard. Both move by the same amount.
         keyboardShiftViews = listOf(tabs, resultBox)
         keyboardShiftUnitRow = if (::unitRowView.isInitialized) unitRowView else null
-        keyboardShiftCards = when (currentTab) { 0 -> if (::horizontalCards.isInitialized) horizontalCards else null; else -> if (::discountCards.isInitialized) discountCards else null }
+        keyboardShiftCards = when (currentTab) { 0 -> if (::horizontalCards.isInitialized) (if (allProductsMode) verticalCards else horizontalCards) else null; else -> if (::discountCards.isInitialized) (if (allProductsMode && ::discountVerticalCards.isInitialized) discountVerticalCards else discountCards) else null }
         keyboardShiftApplied = 0f
         keyboardWasVisible = false
         root.viewTreeObserver.addOnGlobalLayoutListener {
@@ -358,7 +360,6 @@ class MainActivity : Activity() {
             }
         }
         unitRow.addView(unitSpinner, LinearLayout.LayoutParams(0, dp(22), 0.425f)); workArea.addView(unitRow, match())
-        allProductsMode = false
         productStrip = LinearLayout(this).apply { orientation = if (allProductsMode) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
         horizontalCards = HorizontalScrollView(this).apply { isFillViewport = false; isHorizontalScrollBarEnabled = true }
         verticalCards = ScrollView(this).apply { isFillViewport = false; isVerticalScrollBarEnabled = true }
@@ -403,13 +404,23 @@ class MainActivity : Activity() {
             clipToPadding = false
             addView(discountStrip)
         }
+        discountVerticalCards = ScrollView(this).apply {
+            isFillViewport = false
+            isVerticalScrollBarEnabled = true
+            clipChildren = false
+            clipToPadding = false
+            visibility = if (allProductsMode) View.VISIBLE else View.GONE
+        }
         workArea.addView(discountCards, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) })
+        workArea.addView(discountVerticalCards, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) })
+        discountCards.visibility = if (allProductsMode) View.GONE else View.VISIBLE
         discountPagerControls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val discountPageLabel = text(tr("ТОВАРЫ") + " · 1", 10, true, muted).apply { gravity = Gravity.CENTER }
         discountPagerControls.addView(actionButton("‹", false) { discountCards.smoothScrollTo((discountCards.scrollX - discountCards.width).coerceAtLeast(0), 0) }, LinearLayout.LayoutParams(dp(42), dp(30)))
         discountPagerControls.addView(discountPageLabel, LinearLayout.LayoutParams(0, dp(30), 1f))
         discountPagerControls.addView(actionButton("›", false) { discountCards.smoothScrollTo(discountCards.scrollX + discountCards.width, 0) }, LinearLayout.LayoutParams(dp(42), dp(30)))
         workArea.addView(discountPagerControls)
+        discountPagerControls.visibility = if (allProductsMode) View.GONE else View.VISIBLE
         discountCards.setOnScrollChangeListener { _, x, _, _, _ -> discountPageLabel.text = tr("ТОВАРЫ") + " · " + (x / discountCards.width.coerceAtLeast(1) + 1) + "/" + discountProducts.size }
         val saved = loadDiscountProducts()
         if (saved.isEmpty()) {
@@ -426,6 +437,26 @@ class MainActivity : Activity() {
             }
         }
         discountPageLabel.text = tr("ТОВАРЫ") + " · 1/" + discountProducts.size
+        switchDiscountDisplay()
+    }
+
+    private fun switchDiscountDisplay() {
+        if (!::discountStrip.isInitialized || !::discountCards.isInitialized || !::discountVerticalCards.isInitialized) return
+        (discountStrip.parent as? ViewGroup)?.removeView(discountStrip)
+        discountStrip.orientation = if (allProductsMode) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        val cardWidth = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 58
+        discountProducts.forEach { product ->
+            (product.card.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+                lp.width = if (allProductsMode) ViewGroup.LayoutParams.MATCH_PARENT else dp(cardWidth)
+                lp.rightMargin = if (allProductsMode) 0 else dp(8)
+                lp.bottomMargin = if (allProductsMode) dp(8) else 0
+                product.card.layoutParams = lp
+            }
+        }
+        if (allProductsMode) discountVerticalCards.addView(discountStrip) else discountCards.addView(discountStrip)
+        discountCards.visibility = if (allProductsMode) View.GONE else View.VISIBLE
+        discountVerticalCards.visibility = if (allProductsMode) View.VISIBLE else View.GONE
+        if (::discountPagerControls.isInitialized) discountPagerControls.visibility = if (allProductsMode) View.GONE else View.VISIBLE
     }
 
     private fun addDiscountProduct(label: String, priceValue: String, percentValue: String) {
@@ -517,8 +548,8 @@ class MainActivity : Activity() {
         card.addView(fieldsScroll, LinearLayout.LayoutParams(-1, dp(190)))
         discountProducts.add(DiscountProduct(name, price, percent, card, fieldsScroll))
         val cardWidth = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 58
-        discountStrip.addView(card, LinearLayout.LayoutParams(dp(cardWidth), ViewGroup.LayoutParams.WRAP_CONTENT)
-            .apply { rightMargin = dp(8) })
+        discountStrip.addView(card, LinearLayout.LayoutParams(if (allProductsMode) ViewGroup.LayoutParams.MATCH_PARENT else dp(cardWidth), ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { rightMargin = if (allProductsMode) 0 else dp(8); bottomMargin = if (allProductsMode) dp(8) else 0 })
         val watcher = object : TextWatcher {
             override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) { persistDiscount() }
@@ -1538,9 +1569,17 @@ class MainActivity : Activity() {
         val languages = arrayOf("🇷🇺 Русский", "🇬🇧 English")
         val schemes = arrayOf("Изумрудная", "Тёмно-синяя", "Фиолетовая", "Рубиновая", "Янтарная", "Бирюзовая", "Океанская", "Графитовая", "Розовая", "Лесная", "Закатная", "Индиго")
         val schemesEn = arrayOf("Emerald", "Dark blue", "Violet", "Ruby", "Amber", "Turquoise", "Ocean", "Graphite", "Rose", "Forest", "Sunset", "Indigo")
-        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(4)); setBackgroundColor(panel) }
-        layout.addView(text(tr("НАЗВАНИЕ ПРИЛОЖЕНИЯ"), 12, true, white))
-        layout.addView(text(tr("ВЫГОДОМЕР"), 16, true, green).apply { setPadding(0, dp(2), 0, dp(10)) })
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(10), dp(18), dp(8)); setBackgroundColor(panel) }
+        val brandHeader = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, dp(2), 0, dp(14)) }
+        brandHeader.addView(text(tr("ВЫГОДОМЕР"), 24, true, green).apply { gravity = Gravity.CENTER; letterSpacing = 0.12f; setShadowLayer(dp(5).toFloat(), 0f, dp(2).toFloat(), if (darkTheme) Color.rgb(0, 0, 0) else Color.rgb(190, 220, 198)) })
+        brandHeader.addView(text(tr("НАСТРОЙКИ"), 12, true, muted).apply { gravity = Gravity.CENTER; letterSpacing = 0.18f; setPadding(0, dp(1), 0, 0) })
+        layout.addView(brandHeader, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        layout.addView(text(tr("ОТОБРАЖЕНИЕ КАРТОЧЕК"), 12, true, white))
+        val displayMode = Spinner(this).apply {
+            adapter = themedAdapter(arrayOf(tr("Странично (по одной)"), tr("Списком сверху вниз")))
+            setSelection(if (allProductsMode) 1 else 0)
+        }
+        layout.addView(displayMode, match())
         layout.addView(text(tr("ЯЗЫК ПРИЛОЖЕНИЯ"), 12, true, white))
         val language = Spinner(this).apply { adapter = themedAdapter(languages); setSelection(if (languageIndex == 2) 1 else 0) }
         layout.addView(language, match())
@@ -1556,7 +1595,7 @@ class MainActivity : Activity() {
             applyThemeColors()
         }
         layout.addView(mode, match())
-        val dialog = AlertDialog.Builder(this).setTitle(tr("НАСТРОЙКИ")).setView(layout)
+        val dialog = AlertDialog.Builder(this).setView(layout)
             .setPositiveButton(tr("ПРИМЕНИТЬ"), null).setNegativeButton(tr("ЗАКРЫТЬ"), null).create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(green)
@@ -1564,8 +1603,9 @@ class MainActivity : Activity() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 languageIndex = if (language.selectedItemPosition == 1) 2 else 1
                 themeIndex = scheme.selectedItemPosition.coerceIn(0, 11)
+                allProductsMode = displayMode.selectedItemPosition == 1
                 prefs.edit().putInt("language_index", languageIndex).putInt("theme_index", themeIndex)
-                    .putBoolean("dark_theme", darkTheme).apply()
+                    .putBoolean("dark_theme", darkTheme).putBoolean("all_products_mode", allProductsMode).apply()
                 applyThemeColors(); dialog.dismiss(); buildScreen()
             }
             dialog.window?.setBackgroundDrawable(rounded(panel, panel2, 16))
@@ -1647,7 +1687,9 @@ class MainActivity : Activity() {
             "ЭКОНОМИЯ" to "SAVINGS", "К ОПЛАТЕ" to "TOTAL", "Экономия" to "Savings",
             "скидка" to "discount", "Комментарий к этому расчёту" to "Comment on this calculation",
             "Заполни название, цену и количество товара" to "Enter product name, price and quantity for product",
-            "ВЫГОДОМЕР" to "VYGODOMER",
+            "ВЫГОДОМЕР" to "VYGODOMER", "НАСТРОЙКИ" to "SETTINGS",
+            "ОТОБРАЖЕНИЕ КАРТОЧЕК" to "CARD DISPLAY", "Странично (по одной)" to "Paged (one at a time)",
+            "Списком сверху вниз" to "Vertical list",
             "Умный расчёт — максимум выгоды" to "Smart calculations — maximum value",
             "РАССЧИТАТЬ" to "CALCULATE", "ЖУРНАЛ" to "HISTORY", "ДОБАВИТЬ ТОВАР" to "ADD PRODUCT",
             "ЯЗЫК ПРИЛОЖЕНИЯ" to "APP LANGUAGE", "НАСТРОЙКИ" to "SETTINGS",
