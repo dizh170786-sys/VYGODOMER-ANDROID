@@ -41,6 +41,8 @@ class MainActivity : Activity() {
     private val discountProducts = mutableListOf<DiscountProduct>()
     private lateinit var discountStrip: LinearLayout
     private lateinit var discountCards: HorizontalScrollView
+    private lateinit var discountPagerControls: LinearLayout
+    private var lastDiscountChart = emptyList<Pair<String, Double>>()
     private lateinit var root: LinearLayout
     private lateinit var resultBox: LinearLayout
     private lateinit var workArea: LinearLayout
@@ -301,6 +303,13 @@ class MainActivity : Activity() {
             addView(discountStrip)
         }
         workArea.addView(discountCards, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) })
+        discountPagerControls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val discountPageLabel = text(tr("ТОВАРЫ") + " · 1", 10, true, muted).apply { gravity = Gravity.CENTER }
+        discountPagerControls.addView(actionButton("‹", false) { discountCards.smoothScrollTo((discountCards.scrollX - discountCards.width).coerceAtLeast(0), 0) }, LinearLayout.LayoutParams(dp(42), dp(30)))
+        discountPagerControls.addView(discountPageLabel, LinearLayout.LayoutParams(0, dp(30), 1f))
+        discountPagerControls.addView(actionButton("›", false) { discountCards.smoothScrollTo(discountCards.scrollX + discountCards.width, 0) }, LinearLayout.LayoutParams(dp(42), dp(30)))
+        workArea.addView(discountPagerControls)
+        discountCards.setOnScrollChangeListener { _, x, _, _, _ -> discountPageLabel.text = tr("ТОВАРЫ") + " · " + (x / discountCards.width.coerceAtLeast(1) + 1) + "/" + discountProducts.size }
         val saved = loadDiscountProducts()
         if (saved.isEmpty()) {
             val legacyPrice = prefs.getString("discount_price", "") ?: ""
@@ -315,6 +324,7 @@ class MainActivity : Activity() {
                 )
             }
         }
+        discountPageLabel.text = tr("ТОВАРЫ") + " · 1/" + discountProducts.size
     }
 
     private fun addDiscountProduct(label: String, priceValue: String, percentValue: String) {
@@ -543,7 +553,8 @@ class MainActivity : Activity() {
             row.addView(actionButton("↺  " + tr("ОЧИСТИТЬ"), false) { clearComparison() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
             row.addView(historyButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
         } else {
-            row.addView(actionButton(tr("СОХРАНИТЬ ПОЛЯ"), false) { persistDiscount(); toast(tr("Введённые значения сохранены.")) }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            row.addView(actionButton("↺  " + tr("ОЧИСТИТЬ"), false) { clearDiscount() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
+            row.addView(historyButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(4) })
         }
         bar.addView(row); root.addView(bar)
     }
@@ -738,6 +749,7 @@ class MainActivity : Activity() {
             val saving = price * percent / 100.0
             results.add(Triple(name, price, Pair(percent, saving)))
         }
+        lastDiscountChart = results.map { it.first to it.third.second }
         resultPlain = results.joinToString("\n\n") { item ->
             "${item.first}\n" + tr("ЦЕНА ДО СКИДКИ") + ": ${money(item.second)}\n" +
                 tr("СКИДКА") + ": ${money(item.third.first)}%\n" +
@@ -752,8 +764,18 @@ class MainActivity : Activity() {
 
     private fun renderDiscountResults(results: List<Triple<String, Double, Pair<Double, Double>>>) {
         resultBox.removeAllViews()
-        resultBox.addView(text(tr("РЕЗУЛЬТАТ СКИДКИ"), 11, true, muted))
-        results.forEachIndexed { index, item ->
+        val resultHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        resultHeader.addView(text(tr("РЕЗУЛЬТАТ СКИДКИ"), 11, true, muted), LinearLayout.LayoutParams(0, dp(30), 1f))
+        resultHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
+            chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderDiscountResults(results)
+        }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
+        resultHeader.addView(toolbarIconButton(true, tr("Сохранить график")) { saveDiscountChart() }, LinearLayout.LayoutParams(dp(34), dp(30)))
+        resultBox.addView(resultHeader)
+        if (chartMode) {
+            val chart = createBestChoiceChart(lastDiscountChart)
+            val chartScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true; isFillViewport = false; addView(chart, ViewGroup.LayoutParams(maxOf(dp(300), dp(results.size * 82)), dp(158))) }
+            resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, dp(158)).apply { topMargin = dp(3) })
+        } else results.forEachIndexed { index, item ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(8), dp(5), dp(8), dp(5))
@@ -765,6 +787,23 @@ class MainActivity : Activity() {
                 tr("скидка") + " ${money(item.third.first)}%", 11, false, muted))
             resultBox.addView(row, match().apply { topMargin = if (index == 0) dp(4) else dp(5) })
         }
+    }
+
+    private fun saveDiscountChart() {
+        if (lastDiscountChart.isEmpty()) { toast(tr("Сначала рассчитай скидку.")); return }
+        try {
+            val chartWidth = maxOf(dp(360), dp(lastDiscountChart.size * 100)); val chartView = createBestChoiceChart(lastDiscountChart)
+            chartView.measure(View.MeasureSpec.makeMeasureSpec(chartWidth, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(dp(190), View.MeasureSpec.EXACTLY)); chartView.layout(0, 0, chartWidth, dp(190))
+            val bitmap = Bitmap.createBitmap(chartWidth, dp(190), Bitmap.Config.ARGB_8888); val canvas = Canvas(bitmap); canvas.drawColor(if (darkTheme) bg else Color.WHITE); chartView.draw(canvas)
+            val fileName = "Vygodomer_discount_chart_${System.currentTimeMillis()}.png"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply { put(MediaStore.Images.Media.DISPLAY_NAME, fileName); put(MediaStore.Images.Media.MIME_TYPE, "image/png"); put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Выгодомер"); put(MediaStore.Images.Media.IS_PENDING, 1) }
+                val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: throw IllegalStateException("Не удалось создать файл")
+                contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } ?: throw IllegalStateException("Не удалось записать файл")
+                values.clear(); values.put(MediaStore.Images.Media.IS_PENDING, 0); contentResolver.update(uri, values, null, null)
+            } else { val folder = File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "Выгодомер"); if (!folder.exists()) folder.mkdirs(); FileOutputStream(File(folder, fileName)).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            bitmap.recycle(); toast(tr("График сохранён в папку «Изображения/Выгодомер»."))
+        } catch (e: Exception) { toast(tr("Не удалось сохранить график.") + " " + (e.message ?: "")) }
     }
 
     private fun renderPlain(value: String) {
