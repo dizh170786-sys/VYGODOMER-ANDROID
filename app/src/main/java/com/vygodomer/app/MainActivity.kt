@@ -431,20 +431,14 @@ class MainActivity : Activity() {
         listOf(name, price, percent).forEach { input ->
             input.setOnFocusChangeListener { focusedView, hasFocus ->
                 if (hasFocus) {
-                    // Give the input card the available height as soon as the
-                    // user chooses a field; results remain accessible again
-                    // after leaving the input fields.
-                    resultPanelContainer?.visibility = View.GONE
+                    // Keep calculated results visible while the user edits or
+                    // swipes between product cards. Focus must never hide the
+                    // result panel; only the input viewport is adjusted.
                     fieldsScroll.post {
                         val rect = Rect(0, 0, focusedView.width, focusedView.height)
                         fields.offsetDescendantRectToMyCoords(focusedView, rect)
                         fieldsScroll.requestChildRectangleOnScreen(fields, rect, true)
                     }
-                } else focusedView.post {
-                    val anyDiscountFieldFocused = discountProducts.any {
-                        it.name.hasFocus() || it.price.hasFocus() || it.percent.hasFocus()
-                    }
-                    if (!anyDiscountFieldFocused) resultPanelContainer?.visibility = View.VISIBLE
                 }
             }
         }
