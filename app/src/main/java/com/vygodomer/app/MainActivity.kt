@@ -918,9 +918,21 @@ class MainActivity : Activity() {
             val chartScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true; isFillViewport = false; addView(chart, ViewGroup.LayoutParams(maxOf(dp(300), dp(sortedResults.size * 82)), dp(158))) }
             resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, dp(158)).apply { topMargin = dp(3) })
         } else {
-            val horizontal = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true; isFillViewport = false }
+            // Механика списка повторяет окно «Лучший выбор»: вертикальная прокрутка
+            // всех строк; внутри неё — горизонтальная прокрутка пяти колонок.
+            val vertical = ScrollView(this).apply {
+                isFillViewport = false
+                isVerticalScrollBarEnabled = true
+                isHorizontalScrollBarEnabled = false
+            }
+            val horizontal = HorizontalScrollView(this).apply {
+                isFillViewport = false
+                isHorizontalScrollBarEnabled = true
+                isVerticalScrollBarEnabled = false
+            }
             val table = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             horizontal.addView(table)
+            vertical.addView(horizontal)
             val widths = intArrayOf(126, 112, 112, 82, 100)
             val headings = listOf("ТОВАР", "ЦЕНА СО СКИДКОЙ", "ЦЕНА БЕЗ СКИДКИ", "СКИДКА", "ЭКОНОМИЯ")
             val headerRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), dp(5), dp(6), dp(5)); background = rounded(panel2, panel2, 7) }
@@ -933,13 +945,15 @@ class MainActivity : Activity() {
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), dp(7), dp(6), dp(7)); background = rounded(color, color, 7) }
                 val values = listOf(item.first, money(item.second - item.third.second), money(item.second), money(item.third.first) + "%", money(item.third.second))
                 values.forEachIndexed { i, value ->
-                    row.addView(text(value, if (i == 0) 10 else 10, i != 0, Color.WHITE).apply { gravity = if (i == 0) Gravity.START else Gravity.CENTER; maxLines = 2 },
+                    row.addView(text(value, 10, i != 0, Color.WHITE).apply { gravity = if (i == 0) Gravity.START else Gravity.CENTER; maxLines = 2 },
                         LinearLayout.LayoutParams(dp(widths[i]), ViewGroup.LayoutParams.WRAP_CONTENT))
                 }
                 table.addView(row, match().apply { bottomMargin = dp(3) })
             }
-            resultBox.addView(horizontal, LinearLayout.LayoutParams(-1, dp(92)).apply { topMargin = dp(4) })
+            resultBox.addView(vertical, LinearLayout.LayoutParams(-1, dp(92)).apply { topMargin = dp(4) })
         }
+        val totalSaving = sortedResults.sumOf { it.third.second }
+        resultBox.addView(text("${sortedResults.size} · " + tr("ТОВАРОВ") + "   ·   " + tr("ОБЩАЯ ЭКОНОМИЯ") + ": ${money(totalSaving)}", 10, false, muted))
     }
 
     private fun renderPlain(value: String) {
