@@ -702,7 +702,10 @@ class MainActivity : Activity() {
         resultBox.removeAllViews()
 
         val bestHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val bestTitle = text(tr("ЛУЧШИЙ ТОВАР") + " · ${display.first().first}", 13, true, green).apply {
+        val bestTitle = text(tr("ЛУЧШИЙ ТОВАР") + " · ${display.first().first}", 12, true, green).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER_VERTICAL
             isClickable = true
             setOnClickListener { toggleResultExpanded() }
         }
