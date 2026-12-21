@@ -236,7 +236,17 @@ class MainActivity : Activity() {
             activeCard.getLocationOnScreen(cardLocation)
             // Restore the previous translation before calculating the new offset.
             val naturalCardBottom = cardLocation[1] + activeCard.height + keyboardShiftApplied
-            (naturalCardBottom - keyboardTop).coerceAtLeast(0f)
+            val requiredShift = (naturalCardBottom - keyboardTop).coerceAtLeast(0f)
+            if (currentTab == 0 && ::heading.isInitialized) {
+                // In Comparison, repeated focus changes can request a larger
+                // shift for a different card. Never translate the app header
+                // above the visible top edge; preserve a small safety margin.
+                val headingLocation = IntArray(2)
+                heading.getLocationOnScreen(headingLocation)
+                val availableTopShift = (headingLocation[1] + keyboardShiftApplied -
+                    rootLocation[1] - dp(4)).coerceAtLeast(0).toFloat()
+                requiredShift.coerceAtMost(availableTopShift)
+            } else requiredShift
         } else 0f
 
         val delta = shift - keyboardShiftApplied
