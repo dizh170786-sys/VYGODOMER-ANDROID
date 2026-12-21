@@ -934,40 +934,48 @@ class MainActivity : Activity() {
             }
             resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(3) })
         } else {
-            // Механика списка повторяет окно «Лучший выбор»: вертикальная прокрутка
-            // всех строк; внутри неё — горизонтальная прокрутка пяти колонок.
+            // Адаптивная таблица: все пять колонок помещаются в ширину телефона.
+            // Заголовок остаётся неподвижным, прокручиваются только строки.
+            val headings = listOf("ТОВАР", "ЦЕНА СО СКИДКОЙ", "ЦЕНА БЕЗ СКИДКИ", "СКИДКА", "ЭКОНОМИЯ")
+            val weights = floatArrayOf(1.15f, 1f, 1f, 0.72f, 0.9f)
+            val headerRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(3), dp(4), dp(3), dp(4))
+                background = rounded(panel2, panel2, 7)
+            }
+            headings.forEachIndexed { i, heading ->
+                headerRow.addView(text(tr(heading), 8, true, muted).apply {
+                    gravity = if (i == 0) Gravity.START else Gravity.CENTER
+                    maxLines = 3
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weights[i]))
+            }
+            resultBox.addView(headerRow, match().apply { topMargin = dp(2); bottomMargin = dp(2) })
             val vertical = ScrollView(this).apply {
                 isFillViewport = false
                 isVerticalScrollBarEnabled = true
-                isHorizontalScrollBarEnabled = false
-            }
-            val horizontal = HorizontalScrollView(this).apply {
-                isFillViewport = false
-                isHorizontalScrollBarEnabled = true
-                isVerticalScrollBarEnabled = false
             }
             val table = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            horizontal.addView(table)
-            vertical.addView(horizontal)
-            val widths = intArrayOf(126, 112, 112, 82, 100)
-            val headings = listOf("ТОВАР", "ЦЕНА СО СКИДКОЙ", "ЦЕНА БЕЗ СКИДКИ", "СКИДКА", "ЭКОНОМИЯ")
-            val headerRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), dp(5), dp(6), dp(5)); background = rounded(panel2, panel2, 7) }
-            headings.forEachIndexed { i, heading ->
-                headerRow.addView(text(tr(heading), 9, true, muted).apply { gravity = if (i == 0) Gravity.START else Gravity.CENTER }, LinearLayout.LayoutParams(dp(widths[i]), ViewGroup.LayoutParams.WRAP_CONTENT))
-            }
-            table.addView(headerRow, match().apply { bottomMargin = dp(3) })
+            vertical.addView(table)
             sortedResults.forEachIndexed { index, item ->
                 val color = bestChoiceColor(index, sortedResults.size)
-                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), dp(7), dp(6), dp(7)); background = rounded(color, color, 7) }
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(3), dp(4), dp(3), dp(4))
+                    background = rounded(color, color, 7)
+                }
                 val values = listOf(item.first, money(item.second - item.third.second), money(item.second), money(item.third.first) + "%", money(item.third.second))
                 values.forEachIndexed { i, value ->
-                    row.addView(text(value, 10, i != 0, Color.WHITE).apply { gravity = if (i == 0) Gravity.START else Gravity.CENTER; maxLines = 2 },
-                        LinearLayout.LayoutParams(dp(widths[i]), ViewGroup.LayoutParams.WRAP_CONTENT))
+                    row.addView(text(value, 9, i == 0, Color.WHITE).apply {
+                        gravity = if (i == 0) Gravity.START else Gravity.CENTER
+                        maxLines = 2
+                        setPadding(dp(1), 0, dp(1), 0)
+                    }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weights[i]))
                 }
-                table.addView(row, match().apply { bottomMargin = dp(3) })
+                table.addView(row, match().apply { bottomMargin = dp(2) })
             }
-            // Header and summary stay fixed; only this table viewport scrolls.
-            resultBox.addView(vertical, LinearLayout.LayoutParams(-1, dp(if (resultExpanded) 142 else 48)).apply { topMargin = dp(2) })
+            resultBox.addView(vertical, LinearLayout.LayoutParams(-1, dp(if (resultExpanded) 142 else 48)).apply { topMargin = dp(1) })
         }
         val totalSaving = sortedResults.sumOf { it.third.second }
         resultBox.addView(text("${sortedResults.size} · " + tr("ТОВАРОВ") + "   ·   " + tr("ОБЩАЯ ЭКОНОМИЯ") + ": ${money(totalSaving)}", 9, false, muted))
