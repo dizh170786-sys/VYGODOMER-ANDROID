@@ -36,7 +36,7 @@ import java.util.Locale
 
 class MainActivity : Activity() {
     private data class Product(val name: EditText, val price: EditText, val amount: EditText, val card: LinearLayout)
-    private data class DiscountProduct(val name: EditText, val price: EditText, val percent: EditText, val card: LinearLayout)
+    private data class DiscountProduct(val name: EditText, val price: EditText, val percent: EditText, val card: LinearLayout, val fieldsScroll: ScrollView)
     private val products = mutableListOf<Product>()
     private val discountProducts = mutableListOf<DiscountProduct>()
     private lateinit var discountStrip: LinearLayout
@@ -178,7 +178,7 @@ class MainActivity : Activity() {
         }
         keyboardShiftViews = listOf(heading, tagline, tabs, resultBox)
         keyboardShiftUnitRow = if (::unitRowView.isInitialized) unitRowView else null
-        keyboardShiftCards = if (::horizontalCards.isInitialized) horizontalCards else null
+        keyboardShiftCards = when (currentTab) { 0 -> if (::horizontalCards.isInitialized) horizontalCards else null; else -> if (::discountCards.isInitialized) discountCards else null }
         keyboardShiftApplied = 0f
         root.viewTreeObserver.addOnGlobalLayoutListener {
             updateKeyboardCardPosition(root)
@@ -204,8 +204,8 @@ class MainActivity : Activity() {
         val keyboardVisible = (rootBottom - keyboardTop) > dp(140)
 
         val cards = keyboardShiftCards
-        val firstCard = products.firstOrNull()?.card
-        val shift = if (keyboardVisible && currentTab == 0 && cards != null && firstCard != null) {
+        val firstCard = if (currentTab == 0) products.firstOrNull()?.card else discountProducts.firstOrNull()?.card
+        val shift = if (keyboardVisible && cards != null && firstCard != null) {
             val cardLocation = IntArray(2)
             firstCard.getLocationOnScreen(cardLocation)
             // Measure the unshifted card edge so repeated insets/layout callbacks
@@ -224,22 +224,24 @@ class MainActivity : Activity() {
 
         // Reveal the focused input once the keyboard has actually appeared.
         // This keeps the active value field inside the card's own viewport.
-        if (keyboardVisible && !keyboardWasVisible && currentTab == 0) {
-            val focusedIndex = products.indexOfFirst { it.name.hasFocus() || it.price.hasFocus() || it.amount.hasFocus() }
-            if (focusedIndex >= 0 && focusedIndex < productFieldScrolls.size) {
-                val product = products[focusedIndex]
-                val focused = when {
-                    product.name.hasFocus() -> product.name
-                    product.price.hasFocus() -> product.price
-                    else -> product.amount
-                }
-                val scroller = productFieldScrolls[focusedIndex]
-                scroller.post {
-                    val rect = Rect(0, 0, focused.width, focused.height)
-                    (scroller.getChildAt(0) as? ViewGroup)?.let { fields ->
-                        fields.offsetDescendantRectToMyCoords(focused, rect)
-                        scroller.requestChildRectangleOnScreen(fields, rect, true)
-                    }
+        if (keyboardVisible && !keyboardWasVisible) {
+            val focused: EditText?
+            val scroller: ScrollView?
+            if (currentTab == 0) {
+                val index = products.indexOfFirst { it.name.hasFocus() || it.price.hasFocus() || it.amount.hasFocus() }
+                val product = products.getOrNull(index)
+                focused = product?.let { when { it.name.hasFocus() -> it.name; it.price.hasFocus() -> it.price; else -> it.amount } }
+                scroller = productFieldScrolls.getOrNull(index)
+            } else {
+                val product = discountProducts.firstOrNull { it.name.hasFocus() || it.price.hasFocus() || it.percent.hasFocus() }
+                focused = product?.let { when { it.name.hasFocus() -> it.name; it.price.hasFocus() -> it.price; else -> it.percent } }
+                scroller = product?.fieldsScroll
+            }
+            if (focused != null && scroller != null) scroller.post {
+                val rect = Rect(0, 0, focused.width, focused.height)
+                (scroller.getChildAt(0) as? ViewGroup)?.let { fields ->
+                    fields.offsetDescendantRectToMyCoords(focused, rect)
+                    scroller.requestChildRectangleOnScreen(fields, rect, true)
                 }
             }
         }
@@ -409,7 +411,7 @@ class MainActivity : Activity() {
             }
         }
         card.addView(fieldsScroll, LinearLayout.LayoutParams(-1, dp(190)))
-        discountProducts.add(DiscountProduct(name, price, percent, card))
+        discountProducts.add(DiscountProduct(name, price, percent, card, fieldsScroll))
         val cardWidth = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 58
         discountStrip.addView(card, LinearLayout.LayoutParams(dp(cardWidth), ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { rightMargin = dp(8) })
