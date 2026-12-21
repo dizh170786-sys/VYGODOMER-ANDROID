@@ -619,6 +619,41 @@ class MainActivity : Activity() {
 
     // Отрисовка результата вынесена отдельно: её можно повторно вызвать
     // при запуске приложения и восстановлении записи из журнала.
+    private fun sortComparisonResults(items: List<Pair<String, Double>>): List<Pair<String, Double>> =
+        when (comparisonSortIndex) {
+            1 -> items.sortedWith(compareByDescending<Pair<String, Double>> { it.second }.thenBy { it.first.lowercase() })
+            2 -> items.sortedWith(compareBy<Pair<String, Double>> { it.first.lowercase() }.thenBy { it.second })
+            else -> items.sortedWith(compareBy<Pair<String, Double>> { it.second }.thenBy { it.first.lowercase() })
+        }
+
+    private fun showComparisonSort() {
+        val choices = arrayOf(tr("Сначала самая низкая цена"), tr("Сначала самая высокая цена"), tr("Название А–Я"))
+        AlertDialog.Builder(this).setTitle(tr("Сортировка результатов"))
+            .setSingleChoiceItems(choices, comparisonSortIndex) { dialog, which ->
+                comparisonSortIndex = which
+                renderComparison(sortComparisonResults(lastComparison))
+                dialog.dismiss()
+            }.setNegativeButton(tr("ОТМЕНА"), null).show()
+    }
+
+    private fun sortDiscountResults(items: List<Triple<String, Double, Pair<Double, Double>>>): List<Triple<String, Double, Pair<Double, Double>>> =
+        when (discountSortIndex) {
+            1 -> items.sortedWith(compareByDescending<Triple<String, Double, Pair<Double, Double>>> { it.third.second }.thenByDescending { it.third.first }.thenBy { it.second - it.third.second }.thenBy { it.first.lowercase() })
+            2 -> items.sortedWith(compareBy<Triple<String, Double, Pair<Double, Double>>> { it.second - it.third.second }.thenByDescending { it.third.first }.thenBy { it.first.lowercase() })
+            3 -> items.sortedBy { it.first.lowercase() }
+            else -> items.sortedWith(compareByDescending<Triple<String, Double, Pair<Double, Double>>> { it.third.first }.thenByDescending { it.third.second }.thenBy { it.second - it.third.second }.thenBy { it.first.lowercase() })
+        }
+
+    private fun showDiscountSort() {
+        val choices = arrayOf(tr("Наибольший процент скидки"), tr("Наибольшая экономия"), tr("Самая низкая цена со скидкой"), tr("Название А–Я"))
+        AlertDialog.Builder(this).setTitle(tr("Сортировка результатов"))
+            .setSingleChoiceItems(choices, discountSortIndex) { dialog, which ->
+                discountSortIndex = which
+                renderDiscountResults(lastDiscountResults)
+                dialog.dismiss()
+            }.setNegativeButton(tr("ОТМЕНА"), null).show()
+    }
+
     private fun renderComparison(sorted: List<Pair<String, Double>>) {
         if (sorted.isEmpty()) return
         val display = sortComparisonResults(sorted)
