@@ -813,7 +813,7 @@ class MainActivity : Activity() {
             display.forEachIndexed { index, item ->
                 val color = bestChoiceColor(index, display.size)
                 val mark = when { max == min -> "★"; index == 0 -> "★"; index == display.lastIndex -> "▲"; else -> "●" }
-                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(8), dp(8), dp(8)); background = rounded(color, color, 7) }
+                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(8), dp(8), dp(8)); background = if (index == 0) winnerRowBackground(color, 7) else rounded(color, color, 7) }
                 val winner = index == 0
                 row.addView(text(item.first, 15, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
                 row.addView(text(money(item.second), 15, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -876,7 +876,7 @@ class MainActivity : Activity() {
                 addView(text(tr("ЛУЧШИЙ ВЫБОР") + " · " + lastComparison.first().first, 17, true, green))
                 lastComparison.forEachIndexed { index, item ->
                     val color = bestChoiceColor(index, lastComparison.size)
-                    val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(9), dp(10), dp(9)); background = rounded(color, color, 8) }
+                    val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(9), dp(10), dp(9)); background = if (index == 0) winnerRowBackground(color, 8) else rounded(color, color, 8) }
                     row.addView(text(item.first, 13, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f))
                     row.addView(text(money(item.second), 13, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                     row.addView(text(if (index == 0) "★" else "●", 14, true, Color.WHITE))
@@ -1118,7 +1118,7 @@ class MainActivity : Activity() {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(dp(3), dp(6), dp(3), dp(6))
-                    background = rounded(color, color, 7)
+                    background = if (index == 0) winnerRowBackground(color, 7) else rounded(color, color, 7)
                 }
                 val values = listOf(item.first, compactMoney(item.second - item.third.second), compactMoney(item.second), compactMoney(item.third.first), compactMoney(item.third.second))
                 val winner = index == 0
@@ -1749,6 +1749,9 @@ class MainActivity : Activity() {
 
     private fun rounded(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
         setColor(fill); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), stroke)
+    }
+    private fun winnerRowBackground(fill: Int, radius: Int) = rounded(fill, fill, radius).apply {
+        setStroke(dp(2), Color.rgb(255, 215, 0))
     }
     private fun interpolate(a: Int, b: Int, t: Double): Int {
         val f = t.coerceIn(0.0, 1.0)
