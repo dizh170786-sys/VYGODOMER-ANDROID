@@ -1,30 +1,73 @@
 name: Build Android APK
+
 on:
   workflow_dispatch:
   push:
     branches: [ "main", "feature/product-calculator-final" ]
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - name: Build debug APK
-        run: gradle assembleDebug
-      - name: Give APK a clear filename
-        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Kalkulyator_tovarov.apk
-      - name: Upload APK
+
+      - name: Prepare release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64" || { echo "Missing KEYSTORE_BASE64 secret"; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "Missing KEYSTORE_PASSWORD secret"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "Missing KEY_ALIAS secret"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "Missing KEY_PASSWORD secret"; exit 1; }
+          KEYSTORE_FILE="$RUNNER_TEMP/vygodomer-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          test -s "$KEYSTORE_FILE"
+          {
+            echo "KEYSTORE_FILE=$KEYSTORE_FILE"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "KEY_ALIAS=$KEY_ALIAS"
+            echo "KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        run: gradle assembleRelease
+
+      - name: Verify release APK signature
+        env:
+          EXPECTED_CERT_SHA256: "87:45:46:52:68:AC:85:22:E3:02:A7:A2:2E:71:FF:A4:49:CB:BB:55:4C:D5:82:7B:C1:8B:36:4E:C2:65:9F:BF"
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apksigner-report.txt"
+          grep -Fqi "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT_SHA256" "$RUNNER_TEMP/apksigner-report.txt"
+          cp "$APK" "Kalkulyator_tovarov.apk"
+
+      - name: Remove temporary signing key
+        if: always()
+        run: rm -f "${{ runner.temp }}/vygodomer-release.jks"
+
+      - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Kalkulyator_tovarov
-          path: app/build/outputs/apk/debug/Kalkulyator_tovarov.apk
+          name: Kalkulyator_tovarov_release
+          path: Kalkulyator_tovarov.apk
           if-no-files-found: error
