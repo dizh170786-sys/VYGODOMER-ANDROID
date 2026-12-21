@@ -709,13 +709,13 @@ class MainActivity : Activity() {
             isClickable = true
             setOnClickListener { toggleResultExpanded() }
         }
-        bestHeader.addView(resultExpandButton(), LinearLayout.LayoutParams(dp(32), dp(32)).apply { rightMargin = dp(3) })
         bestHeader.addView(bestTitle, LinearLayout.LayoutParams(0, dp(32), 1f))
         bestHeader.addView(sortIconButton { showComparisonSort() }, LinearLayout.LayoutParams(dp(38), dp(32)).apply { rightMargin = dp(4) })
         bestHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderComparison(lastComparison)
         }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
         bestHeader.addView(toolbarIconButton(true, tr(if (chartMode) "Сохранить график" else "Сохранить список")) { saveBestChoiceChart() }, LinearLayout.LayoutParams(dp(32), dp(30)).apply { rightMargin = dp(3) })
+        bestHeader.addView(resultExpandButton(), LinearLayout.LayoutParams(dp(32), dp(32)))
         resultBox.addView(bestHeader)
 
         if (chartMode) {
@@ -988,13 +988,13 @@ class MainActivity : Activity() {
             isClickable = true
             setOnClickListener { toggleResultExpanded() }
         }
-        resultHeader.addView(resultExpandButton(), LinearLayout.LayoutParams(dp(32), dp(32)).apply { rightMargin = dp(3) })
         resultHeader.addView(discountTitle, LinearLayout.LayoutParams(0, dp(36), 1f))
         resultHeader.addView(sortIconButton { showDiscountSort() }, LinearLayout.LayoutParams(dp(38), dp(32)).apply { rightMargin = dp(4) })
         resultHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderDiscountResults(lastDiscountResults)
         }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
         resultHeader.addView(toolbarIconButton(true, tr(if (chartMode) "Сохранить график" else "Сохранить список")) { saveDiscountChart() }, LinearLayout.LayoutParams(dp(32), dp(30)).apply { rightMargin = dp(3) })
+        resultHeader.addView(resultExpandButton(), LinearLayout.LayoutParams(dp(32), dp(32)))
         resultBox.addView(resultHeader)
         if (chartMode) {
             val chart = createBestChoiceChart(lastDiscountResults.map { it.first to it.third.first })
