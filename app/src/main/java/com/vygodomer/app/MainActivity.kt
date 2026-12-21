@@ -1136,7 +1136,7 @@ class MainActivity : Activity() {
                 }
                 val values = listOf(item.first, compactMoney(item.second - item.third.second), compactMoney(item.second), compactMoney(item.third.first), compactMoney(item.third.second))
                 values.forEachIndexed { i, value ->
-                    row.addView(text(if (winner && i == 0) "★ " + value else value, 14.5f, true, if (winner && i == 0) Color.rgb(255, 231, 155) else Color.WHITE).apply {
+                    row.addView(text(if (winner && i == 0) "★ " + value else value, 14, true, if (winner && i == 0) Color.rgb(255, 231, 155) else Color.WHITE).apply {
                         gravity = if (i == 0) Gravity.START else Gravity.CENTER
                         maxLines = 2
                         setPadding(dp(1), 0, dp(1), 0)
