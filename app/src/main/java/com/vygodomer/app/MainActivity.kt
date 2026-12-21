@@ -709,14 +709,14 @@ class MainActivity : Activity() {
         resultBox.removeAllViews()
 
         val bestHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val bestTitle = text(tr("ЛУЧШИЙ ТОВАР") + " · ${display.first().first}", 12, true, green).apply {
+        val bestTitle = text(tr("ЛУЧШИЙ ТОВАР") + " · ${display.first().first}", 14, true, green).apply {
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             gravity = Gravity.CENTER_VERTICAL
             isClickable = true
             setOnClickListener { toggleResultExpanded() }
         }
-        bestHeader.addView(bestTitle, LinearLayout.LayoutParams(0, dp(32), 1f))
+        bestHeader.addView(bestTitle, LinearLayout.LayoutParams(0, dp(36), 1f))
         bestHeader.addView(sortIconButton { showComparisonSort() }, LinearLayout.LayoutParams(dp(38), dp(32)).apply { rightMargin = dp(4) })
         bestHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderComparison(lastComparison)
@@ -733,24 +733,24 @@ class MainActivity : Activity() {
             val tableScroll = ScrollView(this).apply { isFillViewport = false; isVerticalScrollBarEnabled = true }
             val table = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; tableScroll.addView(table)
             val tableHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(5), dp(8), dp(5)); background = rounded(panel2, panel2, 7) }
-            tableHeader.addView(text(tr("ТОВАР"), 9, true, muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
-            tableHeader.addView(text(tr("ЦЕНА ЗА 1"), 9, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            tableHeader.addView(text(tr("ОЦЕНКА"), 9, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
+            tableHeader.addView(text(tr("ТОВАР"), 11, true, muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
+            tableHeader.addView(text(tr("ЦЕНА ЗА 1"), 11, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            tableHeader.addView(text(tr("ОЦЕНКА"), 11, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
             table.addView(tableHeader, match().apply { bottomMargin = dp(3) })
             display.forEachIndexed { index, item ->
                 val color = bestChoiceColor(index, display.size)
                 val mark = when { max == min -> "★"; index == 0 -> "★"; index == display.lastIndex -> "▲"; else -> "●" }
-                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(6), dp(8), dp(6)); background = rounded(color, color, 7) }
-                row.addView(text(item.first, 13, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
-                row.addView(text(money(item.second), 14, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(8), dp(8), dp(8)); background = rounded(color, color, 7) }
+                row.addView(text(item.first, 15, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
+                row.addView(text(money(item.second), 16, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 row.addView(text(mark, 15, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
                 table.addView(row, match().apply { bottomMargin = dp(3) })
             }
             val visibleRows = display.size.coerceAtMost(2)
-            val listHeight = if (resultExpanded) dp(166) else dp(32 + visibleRows * 38)
+            val listHeight = if (resultExpanded) dp(180) else dp(36 + visibleRows * 44)
             resultBox.addView(tableScroll, LinearLayout.LayoutParams(-1, listHeight).apply { topMargin = dp(2) })
         }
-        resultBox.addView(text(tr("Цена за 1") + " $unit · " + tr("разница") + ": ${money(max - min)}", 9, false, muted))
+        resultBox.addView(text(tr("Цена за 1") + " $unit · " + tr("разница") + ": ${money(max - min)}", 11, true, muted))
         applyResultPanelHeight()
         resultPlain = tr("Самый выгодный") + ": ${display.first().first}\n" +
             display.joinToString("\n") { "${it.first}: ${money(it.second)} " + tr("за 1") + " $unit" } +
@@ -776,7 +776,7 @@ class MainActivity : Activity() {
         val chart = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM; setPadding(dp(4), dp(2), dp(4), dp(2)) }
         items.forEachIndexed { index, item ->
             val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-            column.addView(text(money(item.second), 10, true, white).apply { gravity = Gravity.CENTER; maxLines = 1 }, LinearLayout.LayoutParams(-1, dp(20)))
+            column.addView(text(money(item.second), 12, true, white).apply { gravity = Gravity.CENTER; maxLines = 1 }, LinearLayout.LayoutParams(-1, dp(20)))
             val area = android.widget.FrameLayout(this)
             val heightPx = ((dp(94) * (item.second / maxValue)).toInt()).coerceAtLeast(dp(5))
             val barColor = bestChoiceColor(index, items.size)
@@ -784,7 +784,7 @@ class MainActivity : Activity() {
             area.addView(bar, android.widget.FrameLayout.LayoutParams(dp(22), heightPx, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
             column.addView(area, LinearLayout.LayoutParams(-1, 0, 1f))
             val label = if (item.first.length > 9) item.first.take(8) + "…" else item.first
-            column.addView(text(label, 10, true, muted).apply { gravity = Gravity.CENTER; maxLines = 1 }, LinearLayout.LayoutParams(-1, dp(22)))
+            column.addView(text(label, 11, true, muted).apply { gravity = Gravity.CENTER; maxLines = 1 }, LinearLayout.LayoutParams(-1, dp(22)))
             chart.addView(column, LinearLayout.LayoutParams(0, dp(150), 1f).apply { leftMargin = dp(1); rightMargin = dp(1) })
         }
         return chart
@@ -828,13 +828,13 @@ class MainActivity : Activity() {
                 val widths = intArrayOf(126, 112, 112, 82, 100)
                 val headings = listOf("ТОВАР", "ЦЕНА СО СКИДКОЙ", "ЦЕНА БЕЗ СКИДКИ", "СКИДКА", "ЭКОНОМИЯ")
                 val header = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(6), dp(7), dp(6), dp(7)); background = rounded(panel2, panel2, 7) }
-                headings.forEachIndexed { i, h -> header.addView(text(tr(h), 10, true, muted), LinearLayout.LayoutParams(dp(widths[i]), ViewGroup.LayoutParams.WRAP_CONTENT)) }
+                headings.forEachIndexed { i, h -> header.addView(text(tr(h), 12, true, muted), LinearLayout.LayoutParams(dp(widths[i]), ViewGroup.LayoutParams.WRAP_CONTENT)) }
                 addView(header, match().apply { topMargin = dp(8) })
                 lastDiscountResults.forEachIndexed { index, item ->
                     val color = bestChoiceColor(index, lastDiscountResults.size)
                     val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), dp(9), dp(6), dp(9)); background = rounded(color, color, 7) }
                     val values = listOf(item.first, money(item.second - item.third.second), money(item.second), money(item.third.first) + "%", money(item.third.second))
-                    values.forEachIndexed { i, value -> row.addView(text(value, 10, i != 0, Color.WHITE), LinearLayout.LayoutParams(dp(widths[i]), ViewGroup.LayoutParams.WRAP_CONTENT)) }
+                    values.forEachIndexed { i, value -> row.addView(text(value, 12, i != 0, Color.WHITE), LinearLayout.LayoutParams(dp(widths[i]), ViewGroup.LayoutParams.WRAP_CONTENT)) }
                     addView(row, match().apply { topMargin = dp(4) })
                 }
             }.also { it.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); it.layout(0, 0, width, it.measuredHeight) }
@@ -988,14 +988,14 @@ class MainActivity : Activity() {
         lastDiscountChart = sortedResults.map { it.first to it.third.first }
         resultBox.removeAllViews()
         val resultHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val discountTitle = text(tr("РЕЗУЛЬТАТ СКИДКИ"), 14, true, green).apply {
+        val discountTitle = text(tr("РЕЗУЛЬТАТ СКИДКИ"), 15, true, green).apply {
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             gravity = Gravity.CENTER_VERTICAL
             isClickable = true
             setOnClickListener { toggleResultExpanded() }
         }
-        resultHeader.addView(discountTitle, LinearLayout.LayoutParams(0, dp(36), 1f))
+        resultHeader.addView(discountTitle, LinearLayout.LayoutParams(0, dp(38), 1f))
         resultHeader.addView(sortIconButton { showDiscountSort() }, LinearLayout.LayoutParams(dp(38), dp(32)).apply { rightMargin = dp(4) })
         resultHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderDiscountResults(lastDiscountResults)
@@ -1022,11 +1022,11 @@ class MainActivity : Activity() {
             val headerRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(3), dp(4), dp(3), dp(4))
+                setPadding(dp(3), dp(6), dp(3), dp(6))
                 background = rounded(panel2, panel2, 7)
             }
             headings.forEachIndexed { i, heading ->
-                headerRow.addView(text(tr(heading), 8, true, muted).apply {
+                headerRow.addView(text(tr(heading), 10, true, muted).apply {
                     gravity = if (i == 0) Gravity.START else Gravity.CENTER
                     maxLines = 3
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weights[i]))
@@ -1043,12 +1043,12 @@ class MainActivity : Activity() {
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(3), dp(4), dp(3), dp(4))
+                    setPadding(dp(3), dp(6), dp(3), dp(6))
                     background = rounded(color, color, 7)
                 }
                 val values = listOf(item.first, money(item.second - item.third.second), money(item.second), money(item.third.first) + "%", money(item.third.second))
                 values.forEachIndexed { i, value ->
-                    row.addView(text(value, 11, true, Color.WHITE).apply {
+                    row.addView(text(value, 13, true, Color.WHITE).apply {
                         gravity = if (i == 0) Gravity.START else Gravity.CENTER
                         maxLines = 2
                         setPadding(dp(1), 0, dp(1), 0)
@@ -1057,11 +1057,11 @@ class MainActivity : Activity() {
                 table.addView(row, match().apply { bottomMargin = dp(2) })
             }
             val visibleRows = sortedResults.size.coerceAtMost(2)
-            val listHeight = if (resultExpanded) dp(142) else dp(visibleRows * 38)
+            val listHeight = if (resultExpanded) dp(164) else dp(visibleRows * 48)
             resultBox.addView(vertical, LinearLayout.LayoutParams(-1, listHeight).apply { topMargin = dp(1) })
         }
         val totalSaving = sortedResults.sumOf { it.third.second }
-        resultBox.addView(text("${sortedResults.size} · " + tr("ТОВАРОВ") + "   ·   " + tr("ОБЩАЯ ЭКОНОМИЯ") + ": ${money(totalSaving)}", 10, true, muted))
+        resultBox.addView(text("${sortedResults.size} · " + tr("ТОВАРОВ") + "   ·   " + tr("ОБЩАЯ ЭКОНОМИЯ") + ": ${money(totalSaving)}", 12, true, muted))
         applyResultPanelHeight()
     }
 
