@@ -211,9 +211,9 @@ class MainActivity : Activity() {
             verticalCards.clipChildren = false
             verticalCards.clipToPadding = false
         }
-        // The result panel is anchored in place; only the upper navigation
-        // blocks move with the active input card above the keyboard.
-        keyboardShiftViews = listOf(heading, tagline, tabs)
+        // Keep the result table attached to the header while the active
+        // input card is lifted above the keyboard. Both move by the same amount.
+        keyboardShiftViews = listOf(heading, tagline, tabs, resultBox)
         keyboardShiftUnitRow = if (::unitRowView.isInitialized) unitRowView else null
         keyboardShiftCards = when (currentTab) { 0 -> if (::horizontalCards.isInitialized) horizontalCards else null; else -> if (::discountCards.isInitialized) discountCards else null }
         keyboardShiftApplied = 0f
