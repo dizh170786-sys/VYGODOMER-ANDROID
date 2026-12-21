@@ -55,7 +55,8 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apksigner-report.txt"
-          grep -Fqi "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT_SHA256" "$RUNNER_TEMP/apksigner-report.txt"
+          EXPECTED_CERT_SHA256_HEX="$(printf %s "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          grep -Fqi "certificate SHA-256 digest: $EXPECTED_CERT_SHA256_HEX" "$RUNNER_TEMP/apksigner-report.txt"
           cp "$APK" "Kalkulyator_tovarov.apk"
 
       - name: Remove temporary signing key
