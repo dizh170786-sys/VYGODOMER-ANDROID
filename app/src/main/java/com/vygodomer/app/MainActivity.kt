@@ -169,7 +169,28 @@ class MainActivity : Activity() {
                 }.sortedBy { it.second }
                 if (restored.size >= 2) renderComparison(restored)
             }
-        } else buildDiscount()
+        } else {
+            buildDiscount()
+            // Rebuild the structured discount result from the saved product fields
+            // whenever the user returns to this tab. The plain history string is
+            // not a substitute for the five-column result table.
+            if (stored.isNotBlank()) {
+                val restoredResults = discountProducts.mapNotNull { product ->
+                    val price = number(product.price)
+                    val percent = number(product.percent)
+                    if (price != null && percent != null &&
+                        product.name.text.isNotBlank() && price > 0 && percent in 0.0..100.0
+                    ) {
+                        Triple(
+                            product.name.text.toString().trim(),
+                            price,
+                            Pair(percent, price * percent / 100.0)
+                        )
+                    } else null
+                }
+                if (restoredResults.isNotEmpty()) renderDiscountResults(restoredResults)
+            }
+        }
 
         // Журнал расположен внизу экрана — непосредственно над панелью действий.
         root.addView(historyPanel, LinearLayout.LayoutParams(-1, dp(116)).apply { topMargin = dp(5) })
@@ -237,15 +258,9 @@ class MainActivity : Activity() {
             // Restore the previous translation before calculating the new offset.
             val naturalCardBottom = cardLocation[1] + activeCard.height + keyboardShiftApplied
             val requiredShift = (naturalCardBottom - keyboardTop).coerceAtLeast(0f)
-            if (currentTab == 0 && keyboardShiftViews.isNotEmpty()) {
-                // Keep the app header visible when a later comparison card is focused.
-                val headerView = keyboardShiftViews.first()
-                val headerLocation = IntArray(2)
-                headerView.getLocationOnScreen(headerLocation)
-                val availableTopShift = (headerLocation[1] + keyboardShiftApplied -
-                    rootLocation[1] - dp(4).toFloat()).coerceAtLeast(0f)
-                requiredShift.coerceAtMost(availableTopShift)
-            } else requiredShift
+            // Both tabs move the active product card fully above the keyboard.
+            // The comparison tab uses the same unclamped movement as discounts.
+            requiredShift
         } else 0f
 
         val delta = shift - keyboardShiftApplied
@@ -1049,7 +1064,7 @@ class MainActivity : Activity() {
     private fun populateHistory() {
         historyPanel.removeAllViews()
         val title = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        title.addView(text(tr("ИСТОРИЯ · ИЗБРАННОЕ СВЕРХУ"), 11, true, green), LinearLayout.LayoutParams(0, dp(25), 1f))
+        title.addView(text(tr("ИСТОРИЯ"), 11, true, green), LinearLayout.LayoutParams(0, dp(25), 1f))
         title.addView(historyDeleteButton({ confirmClearHistory() }, 15f).apply {
             contentDescription = tr("Удалить всю историю")
         }, LinearLayout.LayoutParams(dp(34), dp(28)).apply { rightMargin = dp(4) })
@@ -1533,7 +1548,7 @@ class MainActivity : Activity() {
             "Цена за 1" to "Price per 1", "Разница" to "Difference",
             "Проверь цену и скидку от 0 до 100%." to "Check the price and make sure the discount is between 0 and 100%.",
             "Расчёт автоматически добавлен в историю." to "The calculation was automatically added to history.",
-            "ИСТОРИЯ · ИЗБРАННОЕ СВЕРХУ" to "HISTORY · FAVORITES FIRST",
+            "ИСТОРИЯ" to "HISTORY",
             "Нажми — открыть · удерживай — комментарий" to "Tap to open · hold to add a comment",
             "Комментарий к расчёту" to "Calculation comment",
             "Расчёт восстановлен. Можно изменить данные и рассчитать заново." to "Calculation restored. You can edit the values and calculate again.",
