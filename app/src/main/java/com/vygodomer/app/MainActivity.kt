@@ -527,15 +527,17 @@ class MainActivity : Activity() {
             clipToPadding = false
         }
         val fields = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fields.addView(name, match().apply { bottomMargin = dp(8) })
-        fields.addView(text(tr("ЦЕНА ДО СКИДКИ"), 10, true, muted).apply {
-            setPadding(dp(2), dp(2), 0, dp(2))
-        })
-        fields.addView(price, match().apply { bottomMargin = dp(8) })
-        fields.addView(text(tr("СКИДКА"), 10, true, muted).apply {
-            setPadding(dp(2), dp(2), 0, dp(2))
-        })
-        fields.addView(percent, match())
+        fields.addView(name, match().apply { bottomMargin = dp(5) })
+        val priceDiscountRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val priceColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        priceColumn.addView(text(tr("ЦЕНА ДО СКИДКИ"), 9, true, muted).apply { setPadding(dp(2), 0, 0, dp(2)) })
+        priceColumn.addView(price, match())
+        val percentColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        percentColumn.addView(text(tr("СКИДКА, %"), 9, true, muted).apply { setPadding(dp(2), 0, 0, dp(2)) })
+        percentColumn.addView(percent, match())
+        priceDiscountRow.addView(priceColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.35f).apply { rightMargin = dp(7) })
+        priceDiscountRow.addView(percentColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        fields.addView(priceDiscountRow)
         fieldsScroll.addView(fields)
         listOf(name, price, percent).forEach { input ->
             input.setOnFocusChangeListener { focusedView, hasFocus ->
@@ -551,7 +553,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        card.addView(fieldsScroll, LinearLayout.LayoutParams(-1, dp(190)))
+        card.addView(fieldsScroll, LinearLayout.LayoutParams(-1, dp(112)))
         discountProducts.add(DiscountProduct(name, price, percent, card, fieldsScroll))
         val cardWidth = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 58
         discountStrip.addView(card, LinearLayout.LayoutParams(if (allProductsMode) ViewGroup.LayoutParams.MATCH_PARENT else dp(cardWidth), ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -632,11 +634,17 @@ class MainActivity : Activity() {
             clipToPadding = false
         }
         val fields = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fields.addView(name, match().apply { bottomMargin = dp(8) })
-        fields.addView(text(tr("ЦЕНА"), 10, true, muted).apply { setPadding(dp(2), dp(2), 0, dp(2)) })
-        fields.addView(price, match().apply { bottomMargin = dp(8) })
-        fields.addView(text(tr("КОЛИЧЕСТВО"), 10, true, muted).apply { setPadding(dp(2), dp(2), 0, dp(2)) })
-        fields.addView(amount, match())
+        fields.addView(name, match().apply { bottomMargin = dp(5) })
+        val priceAmountRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val priceColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        priceColumn.addView(text(tr("ЦЕНА"), 9, true, muted).apply { setPadding(dp(2), 0, 0, dp(2)) })
+        priceColumn.addView(price, match())
+        val amountColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        amountColumn.addView(text(tr("КОЛИЧЕСТВО"), 9, true, muted).apply { setPadding(dp(2), 0, 0, dp(2)) })
+        amountColumn.addView(amount, match())
+        priceAmountRow.addView(priceColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f).apply { rightMargin = dp(7) })
+        priceAmountRow.addView(amountColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        fields.addView(priceAmountRow)
         fieldsScroll.addView(fields)
         listOf(name, price, amount).forEach { input ->
             input.setOnFocusChangeListener { focusedView, hasFocus ->
@@ -813,11 +821,15 @@ class MainActivity : Activity() {
             display.forEachIndexed { index, item ->
                 val color = bestChoiceColor(index, display.size)
                 val mark = when { max == min -> "★"; index == 0 -> "★"; index == display.lastIndex -> "▲"; else -> "●" }
-                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(8), dp(8), dp(8)); background = if (index == 0) winnerRowBackground(color, 7) else rounded(color, color, 7) }
                 val winner = index == 0
-                row.addView(text(item.first, 15, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
-                row.addView(text(money(item.second), 15, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                row.addView(text(mark, if (winner) 17 else 15, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(9), dp(9), dp(9), dp(9))
+                    background = if (winner) winnerRowBackground(color, 9) else rounded(color, color, 9)
+                }
+                row.addView(text(if (winner) "★  " + item.first else item.first, 16, true, if (winner) Color.rgb(255, 231, 155) else Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
+                row.addView(text(money(item.second), 16, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                row.addView(text(mark, 16, true, if (winner) Color.rgb(255, 231, 155) else Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
                 table.addView(row, match().apply { bottomMargin = dp(3) })
             }
             val visibleRows = display.size.coerceAtMost(2)
@@ -832,12 +844,13 @@ class MainActivity : Activity() {
     }
 
     private fun bestChoiceColor(index: Int, count: Int): Int {
+        // Более спокойная глубокая шкала: изумруд → нефрит → янтарь → терракота → бордо.
         val palette = intArrayOf(
-            Color.rgb(20, 145, 75),
-            Color.rgb(125, 185, 65),
-            Color.rgb(220, 185, 45),
-            Color.rgb(235, 130, 45),
-            Color.rgb(190, 55, 55)
+            Color.rgb(19, 112, 73),
+            Color.rgb(54, 132, 104),
+            Color.rgb(151, 126, 58),
+            Color.rgb(174, 96, 57),
+            Color.rgb(145, 61, 66)
         )
         if (count <= 1) return palette[0]
         val scaled = (index.toDouble() / (count - 1)) * (palette.size - 1)
@@ -1114,16 +1127,15 @@ class MainActivity : Activity() {
             vertical.addView(table)
             sortedResults.forEachIndexed { index, item ->
                 val color = bestChoiceColor(index, sortedResults.size)
+                val winner = index == 0
                 val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(3), dp(6), dp(3), dp(6))
-                    background = if (index == 0) winnerRowBackground(color, 7) else rounded(color, color, 7)
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(4), dp(8), dp(4), dp(8))
+                    background = if (winner) winnerRowBackground(color, 9) else rounded(color, color, 9)
                 }
                 val values = listOf(item.first, compactMoney(item.second - item.third.second), compactMoney(item.second), compactMoney(item.third.first), compactMoney(item.third.second))
-                val winner = index == 0
                 values.forEachIndexed { i, value ->
-                    row.addView(text(value, 13, true, Color.WHITE).apply {
+                    row.addView(text(if (winner && i == 0) "★ " + value else value, 14.5f, true, if (winner && i == 0) Color.rgb(255, 231, 155) else Color.WHITE).apply {
                         gravity = if (i == 0) Gravity.START else Gravity.CENTER
                         maxLines = 2
                         setPadding(dp(1), 0, dp(1), 0)
@@ -1750,8 +1762,10 @@ class MainActivity : Activity() {
     private fun rounded(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
         setColor(fill); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), stroke)
     }
-    private fun winnerRowBackground(fill: Int, radius: Int) = rounded(fill, fill, radius).apply {
-        setStroke(dp(2), Color.rgb(255, 215, 0))
+    private fun winnerRowBackground(fill: Int, radius: Int) = GradientDrawable().apply {
+        cornerRadius = dp(radius).toFloat()
+        setColor(Color.rgb(18, 91, 62))
+        setStroke(dp(3), Color.rgb(255, 204, 82))
     }
     private fun interpolate(a: Int, b: Int, t: Double): Int {
         val f = t.coerceIn(0.0, 1.0)
