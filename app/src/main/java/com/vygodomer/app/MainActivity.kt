@@ -882,23 +882,6 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun saveDiscountChart() {
-        if (lastDiscountChart.isEmpty()) { toast(tr("Сначала рассчитай скидку.")); return }
-        try {
-            val chartWidth = maxOf(dp(360), dp(lastDiscountChart.size * 100)); val chartView = createBestChoiceChart(lastDiscountChart)
-            chartView.measure(View.MeasureSpec.makeMeasureSpec(chartWidth, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(dp(190), View.MeasureSpec.EXACTLY)); chartView.layout(0, 0, chartWidth, dp(190))
-            val bitmap = Bitmap.createBitmap(chartWidth, dp(190), Bitmap.Config.ARGB_8888); val canvas = Canvas(bitmap); canvas.drawColor(if (darkTheme) bg else Color.WHITE); chartView.draw(canvas)
-            val fileName = "Vygodomer_discount_chart_${System.currentTimeMillis()}.png"
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val values = ContentValues().apply { put(MediaStore.Images.Media.DISPLAY_NAME, fileName); put(MediaStore.Images.Media.MIME_TYPE, "image/png"); put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Выгодомер"); put(MediaStore.Images.Media.IS_PENDING, 1) }
-                val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: throw IllegalStateException("Не удалось создать файл")
-                contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } ?: throw IllegalStateException("Не удалось записать файл")
-                values.clear(); values.put(MediaStore.Images.Media.IS_PENDING, 0); contentResolver.update(uri, values, null, null)
-            } else { val folder = File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "Выгодомер"); if (!folder.exists()) folder.mkdirs(); FileOutputStream(File(folder, fileName)).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
-            bitmap.recycle(); toast(tr("График сохранён в папку «Изображения/Выгодомер»."))
-        } catch (e: Exception) { toast(tr("Не удалось сохранить график.") + " " + (e.message ?: "")) }
-    }
-
     private fun renderPlain(value: String) {
         resultBox.removeAllViews()
         resultBox.addView(text(value, 14, true, green))
