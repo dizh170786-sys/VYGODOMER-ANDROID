@@ -900,14 +900,14 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); setBackgroundColor(if (darkTheme) bg else Color.WHITE)
                 addView(text(tr("РЕЗУЛЬТАТ СКИДКИ") + " · " + lastDiscountResults.first().first, 17, true, green))
                 val widths = intArrayOf(126, 112, 112, 82, 100)
-                val headings = listOf("ТОВАР", "ЦЕНА СО СКИДКОЙ", "ЦЕНА БЕЗ СКИДКИ", "СКИДКА", "ЭКОНОМИЯ")
+                val headings = listOf("ТОВАР", "ЦЕНА СО СКИДКОЙ", "ЦЕНА БЕЗ СКИДКИ", "СКИДКА, %", "ЭКОНОМИЯ")
                 val header = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(6), dp(7), dp(6), dp(7)); background = rounded(panel2, panel2, 7) }
                 headings.forEachIndexed { i, h -> header.addView(text(tr(h), 12, true, muted), LinearLayout.LayoutParams(dp(widths[i]), ViewGroup.LayoutParams.WRAP_CONTENT)) }
                 addView(header, match().apply { topMargin = dp(8) })
                 lastDiscountResults.forEachIndexed { index, item ->
                     val color = bestChoiceColor(index, lastDiscountResults.size)
                     val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), dp(9), dp(6), dp(9)); background = rounded(color, color, 7) }
-                    val values = listOf(item.first, money(item.second - item.third.second), money(item.second), money(item.third.first) + "%", money(item.third.second))
+                    val values = listOf(item.first, compactMoney(item.second - item.third.second), compactMoney(item.second), compactMoney(item.third.first), compactMoney(item.third.second))
                     values.forEachIndexed { i, value -> row.addView(text(value, 12, i != 0, Color.WHITE), LinearLayout.LayoutParams(dp(widths[i]), ViewGroup.LayoutParams.WRAP_CONTENT)) }
                     addView(row, match().apply { topMargin = dp(4) })
                 }
@@ -1091,7 +1091,7 @@ class MainActivity : Activity() {
         } else {
             // Адаптивная таблица: все пять колонок помещаются в ширину телефона.
             // Заголовок остаётся неподвижным, прокручиваются только строки.
-            val headings = listOf("ТОВАР", "ЦЕНА СО СКИДКОЙ", "ЦЕНА БЕЗ СКИДКИ", "СКИДКА", "ЭКОНОМИЯ")
+            val headings = listOf("ТОВАР", "ЦЕНА СО СКИДКОЙ", "ЦЕНА БЕЗ СКИДКИ", "СКИДКА, %", "ЭКОНОМИЯ")
             val weights = floatArrayOf(1.15f, 1f, 1f, 0.72f, 0.9f)
             val headerRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -1767,6 +1767,11 @@ class MainActivity : Activity() {
     }
     private fun number(input: EditText): Double? = input.text.toString().trim().replace(',', '.').toDoubleOrNull()
     private fun money(value: Double): String = String.format(Locale.getDefault(), "%.2f", value)
+    private fun compactMoney(value: Double): String {
+        val rounded = kotlin.math.round(value)
+        if (kotlin.math.abs(value - rounded) < 0.0000001) return rounded.toLong().toString()
+        return String.format(Locale.getDefault(), "%.2f", value).trimEnd('0').trimEnd('.', ',')
+    }
     private fun dateTime(time: Long): String = SimpleDateFormat("dd.MM.yy HH:mm", Locale.getDefault()).format(Date(time))
     private fun match() = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT)
     private fun toast(value: String) = Toast.makeText(this, value, Toast.LENGTH_SHORT).show()
