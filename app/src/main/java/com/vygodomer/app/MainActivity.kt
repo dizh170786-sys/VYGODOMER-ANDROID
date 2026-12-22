@@ -814,9 +814,9 @@ class MainActivity : Activity() {
             val tableScroll = ScrollView(this).apply { isFillViewport = false; isVerticalScrollBarEnabled = true }
             val table = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; tableScroll.addView(table)
             val tableHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(5), dp(8), dp(5)); background = rounded(panel2, panel2, 7) }
-            tableHeader.addView(text(tr("ТОВАР"), 11, true, muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
-            tableHeader.addView(text(tr("ЦЕНА ЗА 1"), 11, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            tableHeader.addView(text(tr("ОЦЕНКА"), 11, true, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
+            tableHeader.addView(text(tr("ТОВАР"), 11, true, muted).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
+            tableHeader.addView(text(tr("ЦЕНА ЗА 1"), 11, true, muted).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            tableHeader.addView(text(tr("ОЦЕНКА"), 11, true, muted).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
             table.addView(tableHeader, match().apply { bottomMargin = dp(3) })
             display.forEachIndexed { index, item ->
                 val color = bestChoiceColor(index, display.size)
@@ -827,9 +827,9 @@ class MainActivity : Activity() {
                     setPadding(dp(9), dp(9), dp(9), dp(9))
                     background = if (winner) winnerRowBackground(color, 9) else rounded(color, color, 9)
                 }
-                row.addView(text(if (winner) "★  " + item.first else item.first, 16, true, if (winner) Color.rgb(255, 231, 155) else Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
-                row.addView(text(money(item.second), 16, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                row.addView(text(mark, 16, true, if (winner) Color.rgb(255, 231, 155) else Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
+                row.addView(text(if (winner) "★  " + item.first else item.first, 16, true, if (winner) Color.rgb(255, 231, 155) else Color.WHITE).apply { gravity = Gravity.CENTER; maxLines = 2 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
+                row.addView(text(money(item.second), 16, true, Color.WHITE).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                row.addView(text(mark, 16, true, if (winner) Color.rgb(255, 231, 155) else Color.WHITE).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
                 table.addView(row, match().apply { bottomMargin = dp(3) })
             }
             val visibleRows = display.size.coerceAtMost(2)
@@ -1168,7 +1168,7 @@ class MainActivity : Activity() {
             }
             headings.forEachIndexed { i, heading ->
                 headerRow.addView(text(tr(heading), 10, true, muted).apply {
-                    gravity = if (i == 0) Gravity.START else Gravity.CENTER
+                    gravity = Gravity.CENTER
                     maxLines = 3
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weights[i]))
             }
