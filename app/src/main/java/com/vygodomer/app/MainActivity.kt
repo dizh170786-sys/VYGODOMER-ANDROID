@@ -1707,7 +1707,7 @@ class MainActivity : Activity() {
             applyThemeColors()
         }
         layout.addView(mode, match())
-        dialog = AlertDialog.Builder(this).setView(layout)
+        val dialog = AlertDialog.Builder(this).setView(layout)
             .setPositiveButton(tr("ПРИМЕНИТЬ"), null).setNegativeButton(tr("ЗАКРЫТЬ"), null).create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(green)
