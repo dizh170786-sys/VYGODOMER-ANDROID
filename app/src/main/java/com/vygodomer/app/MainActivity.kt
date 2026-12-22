@@ -835,14 +835,16 @@ class MainActivity : Activity() {
                 row.addView(text(mark, 16, true, if (mark == "★") Color.rgb(190, 198, 194) else Color.WHITE).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
                 table.addView(row, match().apply { bottomMargin = dp(3) })
             }
-            table.measure(View.MeasureSpec.makeMeasureSpec(dp(1000), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            val measuredWidth = (resultBox.width - resultBox.paddingLeft - resultBox.paddingRight).takeIf { it > 0 } ?: dp(336)
+            table.measure(View.MeasureSpec.makeMeasureSpec(measuredWidth, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
             val compactHeight = (0 until minOf(table.childCount, 4)).sumOf { index ->
                 val child = table.getChildAt(index)
                 val margins = (child.layoutParams as? LinearLayout.LayoutParams)?.let { it.topMargin + it.bottomMargin } ?: 0
                 child.measuredHeight + margins
             }
-            val listHeight = if (resultExpanded) fitExpandedResultHeight(table.measuredHeight, 48) else minOf(table.measuredHeight, compactHeight)
-            resultBox.addView(tableScroll, LinearLayout.LayoutParams(-1, listHeight.coerceAtLeast(dp(1))).apply { topMargin = dp(2) })
+            val expandedLimit = fitExpandedResultHeight(table.measuredHeight, 48)
+            val listHeight = if (!resultExpanded) minOf(table.measuredHeight, compactHeight) else if (table.measuredHeight > expandedLimit) expandedLimit else ViewGroup.LayoutParams.WRAP_CONTENT
+            resultBox.addView(tableScroll, LinearLayout.LayoutParams(-1, listHeight).apply { topMargin = dp(2) })
         }
         // Дополнительная строка под таблицей убрана — цена и оценка уже показаны в колонках.
         applyResultPanelHeight()
@@ -1214,14 +1216,16 @@ class MainActivity : Activity() {
                 }
                 table.addView(row, match().apply { bottomMargin = dp(2) })
             }
-            table.measure(View.MeasureSpec.makeMeasureSpec(dp(1000), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            val measuredWidth = (resultBox.width - resultBox.paddingLeft - resultBox.paddingRight).takeIf { it > 0 } ?: dp(336)
+            table.measure(View.MeasureSpec.makeMeasureSpec(measuredWidth, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
             val compactHeight = (0 until minOf(table.childCount, 3)).sumOf { index ->
                 val child = table.getChildAt(index)
                 val margins = (child.layoutParams as? LinearLayout.LayoutParams)?.let { it.topMargin + it.bottomMargin } ?: 0
                 child.measuredHeight + margins
             }
-            val listHeight = if (resultExpanded) fitExpandedResultHeight(table.measuredHeight, 78) else minOf(table.measuredHeight, compactHeight)
-            resultBox.addView(vertical, LinearLayout.LayoutParams(-1, listHeight.coerceAtLeast(dp(1))).apply { topMargin = dp(1) })
+            val expandedLimit = fitExpandedResultHeight(table.measuredHeight, 78)
+            val listHeight = if (!resultExpanded) minOf(table.measuredHeight, compactHeight) else if (table.measuredHeight > expandedLimit) expandedLimit else ViewGroup.LayoutParams.WRAP_CONTENT
+            resultBox.addView(vertical, LinearLayout.LayoutParams(-1, listHeight).apply { topMargin = dp(1) })
         }
         val totalSaving = sortedResults.sumOf { it.third.second }
         resultBox.addView(text("${sortedResults.size} · " + tr("ТОВАРОВ") + "   ·   " + tr("ОБЩАЯ ЭКОНОМИЯ") + ": ${money(totalSaving)}", 12, true, muted))
@@ -1837,30 +1841,6 @@ class MainActivity : Activity() {
 
     private fun rounded(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
         setColor(fill); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), stroke)
-    }
-    private fun winnerRowBackground(fill: Int, radius: Int): android.graphics.drawable.Drawable {
-        // Победитель: светлый нефритовый градиент с многослойной холодной мятно-белой окантовкой.
-        val base = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(Color.rgb(76, 166, 128), Color.rgb(48, 139, 104))
-        ).apply {
-            cornerRadius = dp(radius).toFloat()
-            setStroke(dp(2), Color.rgb(225, 247, 235))
-        }
-        val middle = GradientDrawable().apply {
-            setColor(Color.TRANSPARENT)
-            cornerRadius = dp(maxOf(1, radius - 2)).toFloat()
-            setStroke(dp(1), Color.rgb(125, 205, 168))
-        }
-        val inner = GradientDrawable().apply {
-            setColor(Color.TRANSPARENT)
-            cornerRadius = dp(maxOf(1, radius - 5)).toFloat()
-            setStroke(dp(1), Color.rgb(220, 242, 231))
-        }
-        return android.graphics.drawable.LayerDrawable(arrayOf(base, middle, inner)).apply {
-            setLayerInset(1, dp(3), dp(3), dp(3), dp(3))
-            setLayerInset(2, dp(6), dp(6), dp(6), dp(6))
-        }
     }
     private fun interpolate(a: Int, b: Int, t: Double): Int {
         val f = t.coerceIn(0.0, 1.0)
