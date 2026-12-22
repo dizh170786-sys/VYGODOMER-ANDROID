@@ -827,7 +827,13 @@ class MainActivity : Activity() {
                     setPadding(dp(9), dp(9), dp(9), dp(9))
                     background = if (winner) winnerRowBackground(color, 9) else rounded(color, color, 9)
                 }
-                row.addView(text(if (winner) "★  " + item.first else item.first, 16, true, if (winner) Color.rgb(255, 231, 155) else Color.WHITE).apply { gravity = Gravity.CENTER; maxLines = 2 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
+                val nameCell = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                if (winner) nameCell.addView(text("★", 16, true, Color.rgb(218, 244, 230)).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(22), ViewGroup.LayoutParams.WRAP_CONTENT))
+                nameCell.addView(text(item.first, 16, true, if (winner) Color.rgb(245, 255, 249) else Color.WHITE).apply {
+                    gravity = Gravity.CENTER
+                    maxLines = 2
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                row.addView(nameCell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
                 row.addView(text(money(item.second), 16, true, Color.WHITE).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 row.addView(text(mark, 16, true, if (winner) Color.rgb(255, 231, 155) else Color.WHITE).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
                 table.addView(row, match().apply { bottomMargin = dp(3) })
@@ -1189,11 +1195,22 @@ class MainActivity : Activity() {
                 }
                 val values = listOf(item.first, compactMoney(item.second - item.third.second), compactMoney(item.second), compactMoney(item.third.first), compactMoney(item.third.second))
                 values.forEachIndexed { i, value ->
-                    row.addView(text(if (winner && i == 0) "★ " + value else value, 14, true, if (winner && i == 0) Color.rgb(255, 231, 155) else Color.WHITE).apply {
-                        gravity = if (i == 0) Gravity.START else Gravity.CENTER
-                        maxLines = 2
-                        setPadding(dp(1), 0, dp(1), 0)
-                    }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weights[i]))
+                    if (winner && i == 0) {
+                        val nameCell = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                        nameCell.addView(text("★", 14, true, Color.rgb(218, 244, 230)).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(18), ViewGroup.LayoutParams.WRAP_CONTENT))
+                        nameCell.addView(text(value, 14, true, Color.rgb(245, 255, 249)).apply {
+                            gravity = Gravity.START
+                            maxLines = 2
+                            setPadding(dp(1), 0, dp(1), 0)
+                        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                        row.addView(nameCell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weights[i]))
+                    } else {
+                        row.addView(text(value, 14, true, Color.WHITE).apply {
+                            gravity = if (i == 0) Gravity.START else Gravity.CENTER
+                            maxLines = 2
+                            setPadding(dp(1), 0, dp(1), 0)
+                        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weights[i]))
+                    }
                 }
                 table.addView(row, match().apply { bottomMargin = dp(2) })
             }
@@ -1817,21 +1834,27 @@ class MainActivity : Activity() {
         setColor(fill); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), stroke)
     }
     private fun winnerRowBackground(fill: Int, radius: Int): android.graphics.drawable.Drawable {
-        // Победитель выделяется более светлым изумрудным градиентом и двойной мягкой окантовкой.
+        // Победитель: светлый нефритовый градиент с многослойной холодной мятно-белой окантовкой.
         val base = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(Color.rgb(48, 151, 112), Color.rgb(29, 125, 91))
+            intArrayOf(Color.rgb(76, 166, 128), Color.rgb(48, 139, 104))
         ).apply {
             cornerRadius = dp(radius).toFloat()
-            setStroke(dp(2), Color.rgb(224, 190, 112))
+            setStroke(dp(2), Color.rgb(225, 247, 235))
+        }
+        val middle = GradientDrawable().apply {
+            setColor(Color.TRANSPARENT)
+            cornerRadius = dp(maxOf(1, radius - 2)).toFloat()
+            setStroke(dp(1), Color.rgb(125, 205, 168))
         }
         val inner = GradientDrawable().apply {
             setColor(Color.TRANSPARENT)
-            cornerRadius = dp(maxOf(1, radius - 4)).toFloat()
-            setStroke(dp(1), Color.rgb(190, 226, 203))
+            cornerRadius = dp(maxOf(1, radius - 5)).toFloat()
+            setStroke(dp(1), Color.rgb(220, 242, 231))
         }
-        return android.graphics.drawable.LayerDrawable(arrayOf(base, inner)).apply {
-            setLayerInset(1, dp(4), dp(4), dp(4), dp(4))
+        return android.graphics.drawable.LayerDrawable(arrayOf(base, middle, inner)).apply {
+            setLayerInset(1, dp(3), dp(3), dp(3), dp(3))
+            setLayerInset(2, dp(6), dp(6), dp(6), dp(6))
         }
     }
     private fun interpolate(a: Int, b: Int, t: Double): Int {
