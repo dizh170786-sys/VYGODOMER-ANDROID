@@ -121,6 +121,8 @@ class MainActivity : Activity() {
     private var historyOpen = false
     private var resultPlain = ""
     private var chartMode = false
+    // 0 — таблица, 1 — карточки, 2 — диаграмма. Режимы хранятся отдельно для вкладок.
+    private var resultDisplayMode = 0
     private var resultExpanded = false
     private var comparisonSortIndex = 0
     private var discountSortIndex = 0
@@ -185,7 +187,10 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(9), dp(12), dp(9))
             background = rounded(panel, panel2, 14)
         }
-        chartMode = prefs.getBoolean("best_choice_chart", false)
+        val displayKey = if (currentTab == 0) "comparison_display_mode" else "discount_display_mode"
+        resultDisplayMode = if (prefs.contains(displayKey)) prefs.getInt(displayKey, 0).coerceIn(0, 2)
+            else if (prefs.getBoolean("best_choice_chart", false)) 2 else 0
+        chartMode = resultDisplayMode == 2
         val stored = prefs.getString(if (currentTab == 0) "last_result" else "last_discount_result", "") ?: ""
         resultBox.addView(text(stored.ifBlank { tr("Результат появится здесь после расчёта.") }, 14, true, if (stored.isBlank()) muted else green))
         if (currentTab == 1) {
@@ -808,15 +813,16 @@ class MainActivity : Activity() {
         val bestHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         bestHeader.addView(text(tr("ЛУЧШИЙ ВЫБОР"), 13, true, green).apply { maxLines = 1 }, LinearLayout.LayoutParams(0, dp(36), 1f))
         bestHeader.addView(sortIconButton { showComparisonSort() }, LinearLayout.LayoutParams(dp(38), dp(32)).apply { rightMargin = dp(4) })
-        bestHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
-            chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderComparison(lastComparison)
-        }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
+        bestHeader.addView(resultViewButton(), LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
         bestHeader.addView(toolbarIconButton(true, tr("Сохранить")) { showExportFormatDialog() }, LinearLayout.LayoutParams(dp(32), dp(30)).apply { rightMargin = dp(3) })
         bestHeader.addView(resultExpandButton(), LinearLayout.LayoutParams(dp(32), dp(32)))
         resultBox.addView(bestHeader)
 
-        if (chartMode) {
+        if (resultDisplayMode == 2) {
             val chart = createBestChoiceChart(display)
+        } else if (resultDisplayMode == 1) {
+            resultBox.addView(createComparisonCards(display), match().apply { topMargin = dp(3) })
+        } else {
             val chartScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true; isFillViewport = false; addView(chart, ViewGroup.LayoutParams(maxOf(dp(300), dp(display.size * 82)), dp(158))) }
             resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, dp(158)).apply { topMargin = dp(3) })
         } else {
@@ -857,6 +863,60 @@ class MainActivity : Activity() {
         resultPlain = tr("Самый выгодный") + ": ${display.first().first}\n" +
             display.joinToString("\n") { "${it.first}: ${money(it.second)} " + tr("за 1") + " $unit" } +
             "\n" + tr("Разница") + ": ${money(max - min)}"
+    }
+
+    private fun resultViewButton() = TextView(this).apply {
+        text = when (resultDisplayMode) { 1 -> "▦"; 2 -> "▥"; else -> "▤" }
+        textSize = 19f
+        gravity = Gravity.CENTER
+        setTextColor(white)
+        background = rounded(panel2, if (darkTheme) Color.rgb(65, 86, 105) else Color.rgb(190, 202, 211), 8)
+        contentDescription = when (resultDisplayMode) { 1 -> tr("Карточки · нажми для диаграммы"); 2 -> tr("Диаграмма · нажми для таблицы"); else -> tr("Таблица · нажми для карточек") }
+        isClickable = true
+        setOnClickListener {
+            resultDisplayMode = (resultDisplayMode + 1) % 3
+            chartMode = resultDisplayMode == 2
+            val key = if (currentTab == 0) "comparison_display_mode" else "discount_display_mode"
+            prefs.edit().putInt(key, resultDisplayMode).putBoolean("best_choice_chart", chartMode).apply()
+            if (currentTab == 0 && lastComparison.isNotEmpty()) renderComparison(lastComparison)
+            else if (currentTab == 1 && lastDiscountResults.isNotEmpty()) renderDiscountResults(lastDiscountResults)
+        }
+    }
+
+    private fun createComparisonCards(items: List<Pair<String, Double>>): View {
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        items.forEachIndexed { index, item ->
+            val color = bestChoiceColor(index, items.size)
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(11), dp(8), dp(11), dp(8))
+                background = rounded(color, color, 10)
+            }
+            card.addView(text(item.first, 14, true, Color.WHITE).apply { maxLines = 2 })
+            card.addView(text(tr("ЦЕНА ЗА 1") + ": " + money(item.second), 13, true, Color.WHITE))
+            list.addView(card, match().apply { bottomMargin = dp(4) })
+        }
+        return list
+    }
+
+    private fun createDiscountCards(items: List<Triple<String, Double, Pair<Double, Double>>>): View {
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        items.forEachIndexed { index, item ->
+            val color = bestChoiceColor(index, items.size)
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(11), dp(8), dp(11), dp(8))
+                background = rounded(color, color, 10)
+            }
+            card.addView(text(item.first, 14, true, Color.WHITE).apply { maxLines = 2 })
+            val pay = item.second - item.third.second
+            card.addView(text(tr("К ОПЛАТЕ") + ": " + compactMoney(pay), 14, true, Color.WHITE))
+            card.addView(text(tr("ЦЕНА ДО СКИДКИ") + ": " + compactMoney(item.second) +
+                "   ·   " + tr("СКИДКА") + ": " + compactMoney(item.third.first) + "%", 12, false, Color.WHITE))
+            card.addView(text(tr("ЭКОНОМИЯ") + ": " + compactMoney(item.third.second), 12, true, Color.WHITE))
+            list.addView(card, match().apply { bottomMargin = dp(4) })
+        }
+        return list
     }
 
     private fun bestChoiceColor(index: Int, count: Int): Int {
@@ -1162,13 +1222,11 @@ class MainActivity : Activity() {
         }
         resultHeader.addView(discountTitle, LinearLayout.LayoutParams(0, dp(38), 1f))
         resultHeader.addView(sortIconButton { showDiscountSort() }, LinearLayout.LayoutParams(dp(38), dp(32)).apply { rightMargin = dp(4) })
-        resultHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
-            chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderDiscountResults(lastDiscountResults)
-        }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
+        resultHeader.addView(resultViewButton(), LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
         resultHeader.addView(toolbarIconButton(true, tr("Сохранить")) { showExportFormatDialog() }, LinearLayout.LayoutParams(dp(32), dp(30)).apply { rightMargin = dp(3) })
         resultHeader.addView(resultExpandButton(), LinearLayout.LayoutParams(dp(32), dp(32)))
         resultBox.addView(resultHeader)
-        if (chartMode) {
+        if (resultDisplayMode == 2) {
             val chart = createBestChoiceChart(lastDiscountResults.map { it.first to it.third.first })
             val chartScroll = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = true
@@ -1179,6 +1237,8 @@ class MainActivity : Activity() {
                 addView(chart, ViewGroup.LayoutParams(maxOf(dp(300), dp(sortedResults.size * 82)), dp(158)))
             }
             resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, dp(158)).apply { topMargin = dp(3) })
+        } else if (resultDisplayMode == 1) {
+            resultBox.addView(createDiscountCards(sortedResults), match().apply { topMargin = dp(3) })
         } else {
             // Адаптивная таблица: все пять колонок помещаются в ширину телефона.
             // Заголовок остаётся неподвижным, прокручиваются только строки.
@@ -1725,6 +1785,7 @@ class MainActivity : Activity() {
                     themeIndex = 0
                     languageIndex = 1
                     chartMode = false
+                    resultDisplayMode = 0
                     comparisonSortIndex = 0
                     discountSortIndex = 0
                     prefs.edit()
@@ -1734,6 +1795,8 @@ class MainActivity : Activity() {
                         .putInt("unit", 0)
                         .putBoolean("all_products_mode", false)
                         .putBoolean("best_choice_chart", false)
+                        .putInt("comparison_display_mode", 0)
+                        .putInt("discount_display_mode", 0)
                         .apply()
                     applyThemeColors()
                     buildScreen()
