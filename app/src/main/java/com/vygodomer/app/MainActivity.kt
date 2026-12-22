@@ -827,20 +827,22 @@ class MainActivity : Activity() {
                     setPadding(dp(9), dp(9), dp(9), dp(9))
                     background = if (winner) winnerRowBackground(color, 9) else rounded(color, color, 9)
                 }
-                val nameCell = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                if (winner) nameCell.addView(text("★", 16, true, Color.rgb(218, 244, 230)).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(22), ViewGroup.LayoutParams.WRAP_CONTENT))
-                nameCell.addView(text(item.first, 16, true, if (winner) Color.rgb(245, 255, 249) else Color.WHITE).apply {
+                row.addView(text(item.first, 16, true, if (winner) Color.rgb(245, 255, 249) else Color.WHITE).apply {
                     gravity = Gravity.CENTER
                     maxLines = 2
-                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                row.addView(nameCell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
                 row.addView(text(money(item.second), 16, true, Color.WHITE).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                row.addView(text(mark, 16, true, if (winner) Color.rgb(255, 231, 155) else Color.WHITE).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
+                row.addView(text(mark, 16, true, if (mark == "★") Color.rgb(190, 198, 194) else Color.WHITE).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
                 table.addView(row, match().apply { bottomMargin = dp(3) })
             }
-            val visibleRows = display.size.coerceAtMost(3)
-            val listHeight = if (resultExpanded) dp(180) else dp(36 + visibleRows * 44)
-            resultBox.addView(tableScroll, LinearLayout.LayoutParams(-1, listHeight).apply { topMargin = dp(2) })
+            table.measure(View.MeasureSpec.makeMeasureSpec(dp(1000), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            val compactHeight = (0 until minOf(table.childCount, 4)).sumOf { index ->
+                val child = table.getChildAt(index)
+                val margins = (child.layoutParams as? LinearLayout.LayoutParams)?.let { it.topMargin + it.bottomMargin } ?: 0
+                child.measuredHeight + margins
+            }
+            val listHeight = if (resultExpanded) fitExpandedResultHeight(table.measuredHeight, 48) else minOf(table.measuredHeight, compactHeight)
+            resultBox.addView(tableScroll, LinearLayout.LayoutParams(-1, listHeight.coerceAtLeast(dp(1))).apply { topMargin = dp(2) })
         }
         // Дополнительная строка под таблицей убрана — цена и оценка уже показаны в колонках.
         applyResultPanelHeight()
@@ -1071,6 +1073,15 @@ class MainActivity : Activity() {
         } catch (_: Exception) { }
     }
 
+    private fun fitExpandedResultHeight(contentHeight: Int, reservedDp: Int): Int {
+        val visibleFrame = android.graphics.Rect()
+        window.decorView.getWindowVisibleDisplayFrame(visibleFrame)
+        val location = IntArray(2)
+        resultBox.getLocationOnScreen(location)
+        val available = visibleFrame.bottom - location[1] - dp(reservedDp)
+        return minOf(contentHeight, available.coerceAtLeast(dp(1)))
+    }
+
     private fun applyResultPanelHeight() {
         if (!::resultBox.isInitialized) return
         val lp = resultBox.layoutParams as? LinearLayout.LayoutParams ?: return
@@ -1195,28 +1206,22 @@ class MainActivity : Activity() {
                 }
                 val values = listOf(item.first, compactMoney(item.second - item.third.second), compactMoney(item.second), compactMoney(item.third.first), compactMoney(item.third.second))
                 values.forEachIndexed { i, value ->
-                    if (winner && i == 0) {
-                        val nameCell = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                        nameCell.addView(text("★", 14, true, Color.rgb(218, 244, 230)).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(18), ViewGroup.LayoutParams.WRAP_CONTENT))
-                        nameCell.addView(text(value, 14, true, Color.rgb(245, 255, 249)).apply {
-                            gravity = Gravity.START
-                            maxLines = 2
-                            setPadding(dp(1), 0, dp(1), 0)
-                        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                        row.addView(nameCell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weights[i]))
-                    } else {
-                        row.addView(text(value, 14, true, Color.WHITE).apply {
-                            gravity = if (i == 0) Gravity.START else Gravity.CENTER
-                            maxLines = 2
-                            setPadding(dp(1), 0, dp(1), 0)
-                        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weights[i]))
-                    }
+                    row.addView(text(value, 14, true, if (winner && i == 0) Color.rgb(245, 255, 249) else Color.WHITE).apply {
+                        gravity = if (i == 0) Gravity.START else Gravity.CENTER
+                        maxLines = 2
+                        setPadding(dp(1), 0, dp(1), 0)
+                    }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weights[i]))
                 }
                 table.addView(row, match().apply { bottomMargin = dp(2) })
             }
-            val visibleRows = sortedResults.size.coerceAtMost(3)
-            val listHeight = if (resultExpanded) dp(164) else dp(visibleRows * 48)
-            resultBox.addView(vertical, LinearLayout.LayoutParams(-1, listHeight).apply { topMargin = dp(1) })
+            table.measure(View.MeasureSpec.makeMeasureSpec(dp(1000), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            val compactHeight = (0 until minOf(table.childCount, 3)).sumOf { index ->
+                val child = table.getChildAt(index)
+                val margins = (child.layoutParams as? LinearLayout.LayoutParams)?.let { it.topMargin + it.bottomMargin } ?: 0
+                child.measuredHeight + margins
+            }
+            val listHeight = if (resultExpanded) fitExpandedResultHeight(table.measuredHeight, 78) else minOf(table.measuredHeight, compactHeight)
+            resultBox.addView(vertical, LinearLayout.LayoutParams(-1, listHeight.coerceAtLeast(dp(1))).apply { topMargin = dp(1) })
         }
         val totalSaving = sortedResults.sumOf { it.third.second }
         resultBox.addView(text("${sortedResults.size} · " + tr("ТОВАРОВ") + "   ·   " + tr("ОБЩАЯ ЭКОНОМИЯ") + ": ${money(totalSaving)}", 12, true, muted))
