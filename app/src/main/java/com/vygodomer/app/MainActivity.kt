@@ -832,7 +832,7 @@ class MainActivity : Activity() {
                 row.addView(text(mark, 16, true, if (winner) Color.rgb(255, 231, 155) else Color.WHITE).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
                 table.addView(row, match().apply { bottomMargin = dp(3) })
             }
-            val visibleRows = display.size.coerceAtMost(2)
+            val visibleRows = display.size.coerceAtMost(3)
             val listHeight = if (resultExpanded) dp(180) else dp(36 + visibleRows * 44)
             resultBox.addView(tableScroll, LinearLayout.LayoutParams(-1, listHeight).apply { topMargin = dp(2) })
         }
@@ -1197,7 +1197,7 @@ class MainActivity : Activity() {
                 }
                 table.addView(row, match().apply { bottomMargin = dp(2) })
             }
-            val visibleRows = sortedResults.size.coerceAtMost(2)
+            val visibleRows = sortedResults.size.coerceAtMost(3)
             val listHeight = if (resultExpanded) dp(164) else dp(visibleRows * 48)
             resultBox.addView(vertical, LinearLayout.LayoutParams(-1, listHeight).apply { topMargin = dp(1) })
         }
