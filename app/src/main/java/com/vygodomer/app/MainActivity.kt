@@ -820,11 +820,10 @@ class MainActivity : Activity() {
 
         if (resultDisplayMode == 2) {
             val chart = createBestChoiceChart(display)
-        } else if (resultDisplayMode == 1) {
-            addCardsViewport(createComparisonCards(display), 48)
-        } else {
             val chartScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true; isFillViewport = false; addView(chart, ViewGroup.LayoutParams(maxOf(dp(300), dp(display.size * 82)), dp(158))) }
             resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, dp(158)).apply { topMargin = dp(3) })
+        } else if (resultDisplayMode == 1) {
+            addCardsViewport(createComparisonCards(display), 48)
         } else {
             val tableScroll = ScrollView(this).apply { isFillViewport = false; isVerticalScrollBarEnabled = true }
             val table = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; tableScroll.addView(table)
