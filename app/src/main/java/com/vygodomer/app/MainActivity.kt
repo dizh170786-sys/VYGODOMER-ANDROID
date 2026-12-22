@@ -468,7 +468,7 @@ class MainActivity : Activity() {
     private fun addDiscountProduct(label: String, priceValue: String, percentValue: String) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(9), dp(10), dp(9))
+            setPadding(dp(8), dp(7), dp(8), dp(7))
             background = rounded(panel, panel2, 14)
         }
         val index = discountProducts.size + 1
@@ -514,7 +514,7 @@ class MainActivity : Activity() {
         val separator = View(this).apply {
             setBackgroundColor(if (darkTheme) Color.rgb(61, 82, 72) else Color.rgb(218, 229, 222))
         }
-        card.addView(separator, LinearLayout.LayoutParams(-1, dp(1)).apply { bottomMargin = dp(8) })
+        card.addView(separator, LinearLayout.LayoutParams(-1, dp(1)).apply { bottomMargin = dp(5) })
 
         val name = field(tr("Название товара"), false).apply { setText(label) }
         val price = field(tr("Цена до скидки"), true).apply { setText(priceValue) }
@@ -619,7 +619,7 @@ class MainActivity : Activity() {
         header.addView(remove, LinearLayout.LayoutParams(dp(28), dp(26)))
         card.addView(header)
         val separator = View(this).apply { setBackgroundColor(if (darkTheme) Color.rgb(61, 82, 72) else Color.rgb(218, 229, 222)) }
-        card.addView(separator, LinearLayout.LayoutParams(-1, dp(1)).apply { bottomMargin = dp(8) })
+        card.addView(separator, LinearLayout.LayoutParams(-1, dp(1)).apply { bottomMargin = dp(5) })
         val name = field(tr("Название товара"), false).apply { setText(label) }
         val price = field(tr("Цена"), true).apply { setText(priceValue) }
         val amount = field(tr("Количество"), true).apply { setText(amountValue) }
@@ -658,7 +658,7 @@ class MainActivity : Activity() {
             }
         }
         productFieldScrolls.add(fieldsScroll)
-        card.addView(fieldsScroll, LinearLayout.LayoutParams(-1, dp(190)))
+        card.addView(fieldsScroll, LinearLayout.LayoutParams(-1, dp(112)))
         val p = Product(name, price, amount, card)
         products.add(p)
         val cardWidth = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 58
@@ -794,10 +794,10 @@ class MainActivity : Activity() {
         val max = display.maxOf { it.second }
         resultBox.removeAllViews()
 
-        // Заголовок «Лучший товар» убран: победитель выделяется непосредственно в первой строке.
-        // Панельные кнопки остаются справа, как и в результатах скидки.
+        // Заголовок возвращён: он помогает сразу понять назначение панели результатов.
+        // Победитель дополнительно отмечен золотой рамкой в первой строке таблицы.
         val bestHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        bestHeader.addView(View(this), LinearLayout.LayoutParams(0, dp(36), 1f))
+        bestHeader.addView(text(tr("ЛУЧШИЙ ВЫБОР"), 13, true, green).apply { maxLines = 1 }, LinearLayout.LayoutParams(0, dp(36), 1f))
         bestHeader.addView(sortIconButton { showComparisonSort() }, LinearLayout.LayoutParams(dp(38), dp(32)).apply { rightMargin = dp(4) })
         bestHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderComparison(lastComparison)
