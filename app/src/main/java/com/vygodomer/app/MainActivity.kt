@@ -535,8 +535,8 @@ class MainActivity : Activity() {
         val percentColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         percentColumn.addView(text(tr("СКИДКА, %"), 9, true, muted).apply { setPadding(dp(2), 0, 0, dp(2)) })
         percentColumn.addView(percent, match())
-        priceDiscountRow.addView(priceColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.35f).apply { rightMargin = dp(7) })
-        priceDiscountRow.addView(percentColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        priceDiscountRow.addView(priceColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.8f).apply { rightMargin = dp(7) })
+        priceDiscountRow.addView(percentColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
         fields.addView(priceDiscountRow)
         fieldsScroll.addView(fields)
         listOf(name, price, percent).forEach { input ->
@@ -1700,13 +1700,28 @@ class MainActivity : Activity() {
             setSelection(themeIndex)
         }
         layout.addView(scheme, match())
+        lateinit var dialog: AlertDialog
+        val nextScheme = actionButton(
+            (if (languageIndex == 2) "NEXT COLOR SCHEME" else "СЛЕДУЮЩАЯ ЦВЕТОВАЯ СХЕМА") +
+                " · " + (if (languageIndex == 2) schemesEn else schemes)[(themeIndex + 1) % 12],
+            false
+        ) {
+            if (currentTab == 0) persistProducts() else persistDiscount()
+            themeIndex = (themeIndex + 1) % 12
+            prefs.edit().putInt("theme_index", themeIndex).apply()
+            applyThemeColors()
+            dialog.dismiss()
+            buildScreen()
+            showSettings()
+        }
+        layout.addView(nextScheme, match())
         val mode = actionButton(if (darkTheme) tr("ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ") else tr("СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ"), false) {
             darkTheme = !darkTheme
             prefs.edit().putBoolean("dark_theme", darkTheme).apply()
             applyThemeColors()
         }
         layout.addView(mode, match())
-        val dialog = AlertDialog.Builder(this).setView(layout)
+        dialog = AlertDialog.Builder(this).setView(layout)
             .setPositiveButton(tr("ПРИМЕНИТЬ"), null).setNegativeButton(tr("ЗАКРЫТЬ"), null).create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(green)
