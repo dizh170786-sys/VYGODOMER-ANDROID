@@ -378,7 +378,11 @@ class MainActivity : Activity() {
         pagerControls.addView(pageLabel, LinearLayout.LayoutParams(0, dp(30), 1f))
         pagerControls.addView(actionButton("›", false) { horizontalCards.smoothScrollTo(horizontalCards.scrollX + horizontalCards.width, 0) }, LinearLayout.LayoutParams(dp(42), dp(30)))
         workArea.addView(pagerControls)
-        horizontalCards.setOnScrollChangeListener { _, x, _, _, _ -> pageLabel.text = tr("ТОВАРЫ") + " · " + (x / horizontalCards.width.coerceAtLeast(1) + 1) + "/" + products.size }
+        horizontalCards.setOnScrollChangeListener { _, x, _, _, _ ->
+            val currentIndex = (0 until productStrip.childCount)
+                .minByOrNull { index -> kotlin.math.abs(productStrip.getChildAt(index).left - x) } ?: 0
+            pageLabel.text = tr("ТОВАРЫ") + " · " + (currentIndex + 1).coerceIn(1, products.size) + "/" + products.size
+        }
         val saved = loadProducts()
         if (saved.isEmpty()) { addProduct(tr("ТОВАР") + " 1", "", ""); addProduct(tr("ТОВАР") + " 2", "", "") }
         else saved.forEach { addProduct(localizeGeneratedProductName(it.optString("name")), it.optString("price"), it.optString("amount")) }
@@ -428,7 +432,11 @@ class MainActivity : Activity() {
         discountPagerControls.addView(actionButton("›", false) { discountCards.smoothScrollTo(discountCards.scrollX + discountCards.width, 0) }, LinearLayout.LayoutParams(dp(42), dp(30)))
         workArea.addView(discountPagerControls)
         discountPagerControls.visibility = if (allProductsMode) View.GONE else View.VISIBLE
-        discountCards.setOnScrollChangeListener { _, x, _, _, _ -> discountPageLabel.text = tr("ТОВАРЫ") + " · " + (x / discountCards.width.coerceAtLeast(1) + 1) + "/" + discountProducts.size }
+        discountCards.setOnScrollChangeListener { _, x, _, _, _ ->
+            val currentIndex = (0 until discountStrip.childCount)
+                .minByOrNull { index -> kotlin.math.abs(discountStrip.getChildAt(index).left - x) } ?: 0
+            discountPageLabel.text = tr("ТОВАРЫ") + " · " + (currentIndex + 1).coerceIn(1, discountProducts.size) + "/" + discountProducts.size
+        }
         val saved = loadDiscountProducts()
         if (saved.isEmpty()) {
             val legacyPrice = prefs.getString("discount_price", "") ?: ""
