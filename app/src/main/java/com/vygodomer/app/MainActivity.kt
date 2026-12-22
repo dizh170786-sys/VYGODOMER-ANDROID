@@ -821,7 +821,7 @@ class MainActivity : Activity() {
         if (resultDisplayMode == 2) {
             val chart = createBestChoiceChart(display)
         } else if (resultDisplayMode == 1) {
-            resultBox.addView(createComparisonCards(display), match().apply { topMargin = dp(3) })
+            addCardsViewport(createComparisonCards(display), 48)
         } else {
             val chartScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true; isFillViewport = false; addView(chart, ViewGroup.LayoutParams(maxOf(dp(300), dp(display.size * 82)), dp(158))) }
             resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, dp(158)).apply { topMargin = dp(3) })
@@ -863,6 +863,24 @@ class MainActivity : Activity() {
         resultPlain = tr("Самый выгодный") + ": ${display.first().first}\n" +
             display.joinToString("\n") { "${it.first}: ${money(it.second)} " + tr("за 1") + " $unit" } +
             "\n" + tr("Разница") + ": ${money(max - min)}"
+    }
+
+    private fun addCardsViewport(cards: View, reservedDp: Int) {
+        val width = (resultBox.width - resultBox.paddingLeft - resultBox.paddingRight).takeIf { it > 0 } ?: dp(336)
+        cards.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        val compactHeight = (cards as? ViewGroup)?.let { group ->
+            (0 until minOf(group.childCount, 3)).sumOf { index ->
+                val child = group.getChildAt(index)
+                val margins = (child.layoutParams as? LinearLayout.LayoutParams)?.let { it.topMargin + it.bottomMargin } ?: 0
+                child.measuredHeight + margins
+            }
+        } ?: cards.measuredHeight
+        val expandedLimit = fitExpandedResultHeight(cards.measuredHeight, reservedDp)
+        val height = if (!resultExpanded) minOf(cards.measuredHeight, compactHeight)
+            else if (cards.measuredHeight > expandedLimit) expandedLimit else ViewGroup.LayoutParams.WRAP_CONTENT
+        val scroll = ScrollView(this).apply { isFillViewport = false; isVerticalScrollBarEnabled = true; addView(cards) }
+        resultBox.addView(scroll, LinearLayout.LayoutParams(-1, height).apply { topMargin = dp(2) })
     }
 
     private fun resultViewButton() = TextView(this).apply {
@@ -1238,7 +1256,7 @@ class MainActivity : Activity() {
             }
             resultBox.addView(chartScroll, LinearLayout.LayoutParams(-1, dp(158)).apply { topMargin = dp(3) })
         } else if (resultDisplayMode == 1) {
-            resultBox.addView(createDiscountCards(sortedResults), match().apply { topMargin = dp(3) })
+            addCardsViewport(createDiscountCards(sortedResults), 78)
         } else {
             // Адаптивная таблица: все пять колонок помещаются в ширину телефона.
             // Заголовок остаётся неподвижным, прокручиваются только строки.
