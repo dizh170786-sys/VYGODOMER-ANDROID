@@ -176,6 +176,7 @@ class MainActivity : Activity() {
         tabs.addView(tabButton(tr("СРАВНЕНИЕ"), 0), LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(3) })
         tabs.addView(tabButton(tr("СКИДКА"), 1), LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(3); rightMargin = dp(3) })
         tabs.addView(actionButton("◐", false) { switchTheme() }, LinearLayout.LayoutParams(dp(40), dp(40)).apply { leftMargin = dp(3) })
+        tabs.addView(actionButton("🎨", false) { nextColorScheme() }, LinearLayout.LayoutParams(dp(40), dp(40)).apply { leftMargin = dp(3) })
         tabs.addView(actionButton("⚙", false) { showSettings() }, LinearLayout.LayoutParams(dp(40), dp(40)).apply { leftMargin = dp(3) })
         root.addView(tabs)
 
@@ -1700,21 +1701,6 @@ class MainActivity : Activity() {
             setSelection(themeIndex)
         }
         layout.addView(scheme, match())
-        lateinit var dialog: AlertDialog
-        val nextScheme = actionButton(
-            (if (languageIndex == 2) "NEXT COLOR SCHEME" else "СЛЕДУЮЩАЯ ЦВЕТОВАЯ СХЕМА") +
-                " · " + (if (languageIndex == 2) schemesEn else schemes)[(themeIndex + 1) % 12],
-            false
-        ) {
-            if (currentTab == 0) persistProducts() else persistDiscount()
-            themeIndex = (themeIndex + 1) % 12
-            prefs.edit().putInt("theme_index", themeIndex).apply()
-            applyThemeColors()
-            dialog.dismiss()
-            buildScreen()
-            showSettings()
-        }
-        layout.addView(nextScheme, match())
         val mode = actionButton(if (darkTheme) tr("ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ") else tr("СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ"), false) {
             darkTheme = !darkTheme
             prefs.edit().putBoolean("dark_theme", darkTheme).apply()
@@ -1736,6 +1722,14 @@ class MainActivity : Activity() {
             dialog.window?.setBackgroundDrawable(rounded(panel, panel2, 16))
         }
         dialog.show()
+    }
+
+    private fun nextColorScheme() {
+        if (currentTab == 0) persistProducts() else persistDiscount()
+        themeIndex = (themeIndex + 1) % 12
+        prefs.edit().putInt("theme_index", themeIndex).apply()
+        applyThemeColors()
+        buildScreen()
     }
 
     private fun switchTheme() {
