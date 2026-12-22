@@ -1816,10 +1816,23 @@ class MainActivity : Activity() {
     private fun rounded(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
         setColor(fill); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), stroke)
     }
-    private fun winnerRowBackground(fill: Int, radius: Int) = GradientDrawable().apply {
-        cornerRadius = dp(radius).toFloat()
-        setColor(Color.rgb(18, 91, 62))
-        setStroke(dp(3), Color.rgb(255, 204, 82))
+    private fun winnerRowBackground(fill: Int, radius: Int): android.graphics.drawable.Drawable {
+        // Победитель выделяется более светлым изумрудным градиентом и двойной мягкой окантовкой.
+        val base = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.rgb(48, 151, 112), Color.rgb(29, 125, 91))
+        ).apply {
+            cornerRadius = dp(radius).toFloat()
+            setStroke(dp(2), Color.rgb(224, 190, 112))
+        }
+        val inner = GradientDrawable().apply {
+            setColor(Color.TRANSPARENT)
+            cornerRadius = dp(maxOf(1, radius - 4)).toFloat()
+            setStroke(dp(1), Color.rgb(190, 226, 203))
+        }
+        return android.graphics.drawable.LayerDrawable(arrayOf(base, inner)).apply {
+            setLayerInset(1, dp(4), dp(4), dp(4), dp(4))
+        }
     }
     private fun interpolate(a: Int, b: Int, t: Double): Int {
         val f = t.coerceIn(0.0, 1.0)
