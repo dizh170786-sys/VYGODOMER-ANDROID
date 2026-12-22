@@ -816,11 +816,9 @@ class MainActivity : Activity() {
             val tableHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(5), dp(8), dp(5)); background = rounded(panel2, panel2, 7) }
             tableHeader.addView(text(tr("ТОВАР"), 11, true, muted).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
             tableHeader.addView(text(tr("ЦЕНА ЗА 1"), 11, true, muted).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            tableHeader.addView(text(tr("ОЦЕНКА"), 11, true, muted).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
             table.addView(tableHeader, match().apply { bottomMargin = dp(3) })
             display.forEachIndexed { index, item ->
                 val color = bestChoiceColor(index, display.size)
-                val mark = when { max == min -> "★"; index == 0 -> "★"; index == display.lastIndex -> "▲"; else -> "●" }
                 val winner = index == 0
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -832,7 +830,6 @@ class MainActivity : Activity() {
                     maxLines = 2
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f))
                 row.addView(text(money(item.second), 16, true, Color.WHITE).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                row.addView(text(mark, 16, true, if (mark == "★") Color.rgb(190, 198, 194) else Color.WHITE).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f))
                 table.addView(row, match().apply { bottomMargin = dp(3) })
             }
             val measuredWidth = (resultBox.width - resultBox.paddingLeft - resultBox.paddingRight).takeIf { it > 0 } ?: dp(336)
@@ -900,9 +897,8 @@ class MainActivity : Activity() {
                 lastComparison.forEachIndexed { index, item ->
                     val color = bestChoiceColor(index, lastComparison.size)
                     val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(9), dp(10), dp(9)); background = rounded(color, color, 9) }
-                    row.addView(text(if (index == 0) "★  " + item.first else item.first, 14, true, if (index == 0) Color.rgb(255, 231, 155) else Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f))
+                    row.addView(text(item.first, 14, true, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f))
                     row.addView(text(money(item.second), 14, true, Color.WHITE).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                    row.addView(text(if (index == 0) "★" else "●", 14, true, if (index == 0) Color.rgb(255, 231, 155) else Color.WHITE))
                     addView(row, match().apply { topMargin = dp(5) })
                 }
             }.also { it.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); it.layout(0, 0, width, it.measuredHeight) }
@@ -932,7 +928,7 @@ class MainActivity : Activity() {
                     val winner = index == 0
                     val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), dp(9), dp(6), dp(9)); background = rounded(color, color, 9) }
                     val values = listOf(item.first, compactMoney(item.second - item.third.second), compactMoney(item.second), compactMoney(item.third.first), compactMoney(item.third.second))
-                    values.forEachIndexed { i, value -> row.addView(text(if (winner && i == 0) "★ " + value else value, 13, i != 0, if (winner && i == 0) Color.rgb(255, 231, 155) else Color.WHITE), LinearLayout.LayoutParams(dp(widths[i]), ViewGroup.LayoutParams.WRAP_CONTENT)) }
+                    values.forEachIndexed { i, value -> row.addView(text(value, 13, i != 0, Color.WHITE), LinearLayout.LayoutParams(dp(widths[i]), ViewGroup.LayoutParams.WRAP_CONTENT)) }
                     addView(row, match().apply { topMargin = dp(4) })
                 }
             }.also { it.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); it.layout(0, 0, width, it.measuredHeight) }
