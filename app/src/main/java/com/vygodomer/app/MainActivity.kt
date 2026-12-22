@@ -802,7 +802,7 @@ class MainActivity : Activity() {
         bestHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderComparison(lastComparison)
         }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
-        bestHeader.addView(toolbarIconButton(true, tr(if (chartMode) "Сохранить график" else "Сохранить список")) { saveBestChoiceChart() }, LinearLayout.LayoutParams(dp(32), dp(30)).apply { rightMargin = dp(3) })
+        bestHeader.addView(toolbarIconButton(true, tr("Сохранить")) { showExportFormatDialog() }, LinearLayout.LayoutParams(dp(32), dp(30)).apply { rightMargin = dp(3) })
         bestHeader.addView(resultExpandButton(), LinearLayout.LayoutParams(dp(32), dp(32)))
         resultBox.addView(bestHeader)
 
@@ -877,7 +877,7 @@ class MainActivity : Activity() {
         return chart
     }
 
-    private fun saveBestChoiceChart() {
+    private fun saveBestChoiceChart(format: String) {
         if (lastComparison.isEmpty()) { toast(tr("Сначала рассчитай сравнение товаров.")); return }
         try {
             val width = maxOf(dp(380), dp(lastComparison.size * 110))
@@ -898,11 +898,11 @@ class MainActivity : Activity() {
             }.also { it.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); it.layout(0, 0, width, it.measuredHeight) }
             val bitmap = Bitmap.createBitmap(width, export.height.coerceAtLeast(dp(180)), Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap); canvas.drawColor(if (darkTheme) bg else Color.WHITE); export.draw(canvas)
-            saveResultImage(bitmap, "Vygodomer_comparison", chartMode)
+            saveResultImage(bitmap, "Vygodomer_comparison", chartMode, format)
         } catch (e: Exception) { toast(tr("Не удалось сохранить изображение.") + " " + (e.message ?: "")) }
     }
 
-    private fun saveDiscountChart() {
+    private fun saveDiscountChart(format: String) {
         if (lastDiscountResults.isEmpty()) { toast(tr("Сначала рассчитай скидку.")); return }
         try {
             val width = maxOf(dp(540), dp(lastDiscountResults.size * 540 / 4))
@@ -928,28 +928,81 @@ class MainActivity : Activity() {
             }.also { it.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); it.layout(0, 0, width, it.measuredHeight) }
             val bitmap = Bitmap.createBitmap(width, export.height.coerceAtLeast(dp(180)), Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap); canvas.drawColor(if (darkTheme) bg else Color.WHITE); export.draw(canvas)
-            saveResultImage(bitmap, "Vygodomer_discount", chartMode)
+            saveResultImage(bitmap, "Vygodomer_discount", chartMode, format)
         } catch (e: Exception) { toast(tr("Не удалось сохранить изображение.") + " " + (e.message ?: "")) }
     }
 
-    private fun saveResultImage(bitmap: Bitmap, prefix: String, savedAsChart: Boolean) {
-        try {
-            val fileName = "${prefix}_${System.currentTimeMillis()}.png"
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val values = ContentValues().apply { put(MediaStore.Images.Media.DISPLAY_NAME, fileName); put(MediaStore.Images.Media.MIME_TYPE, "image/png"); put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Выгодомер"); put(MediaStore.Images.Media.IS_PENDING, 1) }
-                val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: throw IllegalStateException("Не удалось создать файл")
-                contentResolver.openOutputStream(uri)?.use { if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IllegalStateException("Не удалось записать файл") } ?: throw IllegalStateException("Не удалось открыть файл")
-                values.clear(); values.put(MediaStore.Images.Media.IS_PENDING, 0); contentResolver.update(uri, values, null, null)
-            } else {
-                val folder = File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "Выгодомер"); if (!folder.exists()) folder.mkdirs()
-                FileOutputStream(File(folder, fileName)).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            }
-            bitmap.recycle()
-            toast(tr("Изображение сохранено в папку «Изображения/Выгодомер»."))
-            showSavedContentPopup(savedAsChart)
-        } catch (e: Exception) { bitmap.recycle(); throw e }
+    private fun showExportFormatDialog() {
+        val formats = arrayOf("PNG · Изображение", "JPG · Изображение", "PDF · Документ", "TXT · Текст", "DOCX · Word", "XLSX · Excel", "CSV · Таблица")
+        AlertDialog.Builder(this).setTitle(tr("Выберите формат сохранения")).setItems(formats) { _, which ->
+            val format = arrayOf("png", "jpg", "pdf", "txt", "docx", "xlsx", "csv")[which]
+            if (currentTab == 0) saveBestChoiceChart(format) else saveDiscountChart(format)
+        }.setNegativeButton(tr("Отмена"), null).show()
     }
 
+    private fun exportRows(): Pair<List<String>, List<List<String>>> = if (currentTab == 0) {
+        listOf("Товар", "Цена за единицу") to lastComparison.map { listOf(it.first, money(it.second)) }
+    } else {
+        listOf("Товар", "Цена со скидкой", "Цена без скидки", "Скидка, %", "Экономия") to lastDiscountResults.map {
+            listOf(it.first, compactMoney(it.second - it.third.second), compactMoney(it.second), compactMoney(it.third.first), compactMoney(it.third.second))
+        }
+    }
+
+    private fun exportText(format: String): ByteArray {
+        val (headers, rows) = exportRows()
+        val separator = if (format == "csv") ";" else "\t"
+        val content = (listOf(headers) + rows).joinToString("\n") { row -> row.joinToString(separator) { value ->
+            if (format == "csv") "\"" + value.replace("\"", "\"\"") + "\"" else value.replace("\t", " ").replace("\n", " ")
+        } }
+        return ("\uFEFF" + content).toByteArray(Charsets.UTF_8)
+    }
+
+    private fun xmlEscape(value: String): String = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("\u0027", "&apos;")
+
+    private fun exportOffice(format: String): ByteArray {
+        val (headers, rows) = exportRows()
+        val out = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(out).use { zip ->
+            fun put(name: String, content: String) { zip.putNextEntry(java.util.zip.ZipEntry(name)); zip.write(content.toByteArray(Charsets.UTF_8)); zip.closeEntry() }
+            val isWord = format == "docx"
+            put("[Content_Types].xml", if (isWord) """<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>""" else """<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>""")
+            put("_rels/.rels", if (isWord) """<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>""" else """<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>""")
+            val all = listOf(headers) + rows
+            if (isWord) {
+                val body = all.joinToString("") { row -> "<w:tr>" + row.joinToString("") { cell -> "<w:tc><w:p><w:r><w:t xml:space=\"preserve\">" + xmlEscape(cell) + "</w:t></w:r></w:p></w:tc>" } + "</w:tr>" }
+                put("word/document.xml", """<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl>$body</w:tbl><w:sectPr/></w:body></w:document>""")
+            } else {
+                put("xl/workbook.xml", """<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Vygodomer" sheetId="1" r:id="rId1"/></sheets></workbook>""")
+                put("xl/_rels/workbook.xml.rels", """<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>""")
+                val body = all.mapIndexed { ri, row -> "<row r=\"" + (ri + 1) + "\">" + row.mapIndexed { ci, cell -> "<c r=\"" + ('A'.code + ci).toChar() + (ri + 1) + "\" t=\"inlineStr\"><is><t>" + xmlEscape(cell) + "</t></is></c>" }.joinToString("") + "</row>" }.joinToString("")
+                put("xl/worksheets/sheet1.xml", """<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>$body</sheetData></worksheet>""")
+            }
+        }
+        return out.toByteArray()
+    }
+
+    private fun saveExportBytes(bytes: ByteArray, name: String, mime: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, name); put(MediaStore.Downloads.MIME_TYPE, mime); put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Выгодомер"); put(MediaStore.Downloads.IS_PENDING, 1) }
+            val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw IllegalStateException("Не удалось создать файл")
+            contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: throw IllegalStateException("Не удалось открыть файл")
+            values.clear(); values.put(MediaStore.Downloads.IS_PENDING, 0); contentResolver.update(uri, values, null, null)
+        } else { val folder = File(getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), "Выгодомер"); if (!folder.exists()) folder.mkdirs(); FileOutputStream(File(folder, name)).use { it.write(bytes) } }
+    }
+
+    private fun saveResultImage(bitmap: Bitmap, prefix: String, savedAsChart: Boolean, format: String) {
+        try {
+            val name = prefix + "_" + System.currentTimeMillis() + "." + format
+            when (format) {
+                "png", "jpg" -> { val bytes = java.io.ByteArrayOutputStream().use { out -> val kind = if (format == "png") Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG; if (!bitmap.compress(kind, if (format == "png") 100 else 94, out)) throw IllegalStateException("Ошибка изображения"); out.toByteArray() }; saveExportBytes(bytes, name, if (format == "png") "image/png" else "image/jpeg"); toast(tr("Изображение сохранено в папку «Загрузки/Выгодомер».")) }
+                "pdf" -> { val doc = android.graphics.pdf.PdfDocument(); val w = 595; val h = maxOf(842, (w.toFloat() * bitmap.height / bitmap.width).toInt() + 32); val page = doc.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(w, h, 1).create()); val scale = minOf((w - 32f) / bitmap.width, (h - 32f) / bitmap.height); val dw = (bitmap.width * scale).toInt(); val dh = (bitmap.height * scale).toInt(); page.canvas.drawBitmap(bitmap, null, android.graphics.Rect(16, 16, 16 + dw, 16 + dh), Paint(Paint.ANTI_ALIAS_FLAG)); doc.finishPage(page); val bytes = java.io.ByteArrayOutputStream().use { doc.writeTo(it); it.toByteArray() }; doc.close(); saveExportBytes(bytes, name, "application/pdf"); toast(tr("PDF сохранён в папку «Загрузки/Выгодомер».")) }
+                "txt", "csv" -> { saveExportBytes(exportText(format), name, if (format == "csv") "text/csv" else "text/plain"); toast(tr("Файл сохранён в папку «Загрузки/Выгодомер».")) }
+                "docx", "xlsx" -> { saveExportBytes(exportOffice(format), name, if (format == "docx") "application/vnd.openxmlformats-officedocument.wordprocessingml.document" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"); toast(tr("Файл сохранён в папку «Загрузки/Выгодомер».")) }
+                else -> throw IllegalArgumentException("Неизвестный формат")
+            }
+            bitmap.recycle(); showSavedContentPopup(savedAsChart)
+        } catch (e: Exception) { if (!bitmap.isRecycled) bitmap.recycle(); toast(tr("Не удалось сохранить файл.") + " " + (e.message ?: "")) }
+    }
     private fun showSavedContentPopup(savedAsChart: Boolean) {
         try {
             val popupContent = LinearLayout(this).apply {
@@ -1088,7 +1141,7 @@ class MainActivity : Activity() {
         resultHeader.addView(toolbarIconButton(false, tr(if (chartMode) "Показать список" else "Показать график")) {
             chartMode = !chartMode; prefs.edit().putBoolean("best_choice_chart", chartMode).apply(); renderDiscountResults(lastDiscountResults)
         }, LinearLayout.LayoutParams(dp(34), dp(30)).apply { rightMargin = dp(4) })
-        resultHeader.addView(toolbarIconButton(true, tr(if (chartMode) "Сохранить график" else "Сохранить список")) { saveDiscountChart() }, LinearLayout.LayoutParams(dp(32), dp(30)).apply { rightMargin = dp(3) })
+        resultHeader.addView(toolbarIconButton(true, tr("Сохранить")) { showExportFormatDialog() }, LinearLayout.LayoutParams(dp(32), dp(30)).apply { rightMargin = dp(3) })
         resultHeader.addView(resultExpandButton(), LinearLayout.LayoutParams(dp(32), dp(32)))
         resultBox.addView(resultHeader)
         if (chartMode) {
