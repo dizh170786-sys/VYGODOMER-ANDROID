@@ -1715,6 +1715,39 @@ class MainActivity : Activity() {
             applyThemeColors()
         }
         layout.addView(mode, match())
+        val resetButton = actionButton(tr("СБРОСИТЬ НАСТРОЙКИ"), false) {
+            AlertDialog.Builder(this)
+                .setTitle(tr("Сброс настроек"))
+                .setMessage(tr("Вернуть начальные настройки программы? Будут сброшены язык, цветовая схема, светлая/тёмная тема, единица измерения, режим отображения и вид результатов. Товары и история расчётов останутся без изменений."))
+                .setPositiveButton(tr("СБРОСИТЬ")) { _, _ ->
+                    // Сбрасываем только параметры интерфейса. Данные товаров и история сохраняются.
+                    darkTheme = false
+                    themeIndex = 0
+                    languageIndex = 1
+                    chartMode = false
+                    comparisonSortIndex = 0
+                    discountSortIndex = 0
+                    prefs.edit()
+                        .putBoolean("dark_theme", false)
+                        .putInt("theme_index", 0)
+                        .putInt("language_index", 1)
+                        .putInt("unit", 0)
+                        .putBoolean("all_products_mode", false)
+                        .putBoolean("best_choice_chart", false)
+                        .apply()
+                    applyThemeColors()
+                    buildScreen()
+                    toast(tr("Настройки возвращены к начальным."))
+                }
+                .setNegativeButton(tr("ОТМЕНА"), null)
+                .show()
+                .also { confirmation ->
+                    confirmation.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(green)
+                    confirmation.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(white)
+                    confirmation.window?.setBackgroundDrawable(rounded(panel, panel2, 16))
+                }
+        }
+        layout.addView(resetButton, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(10) })
         val dialog = AlertDialog.Builder(this).setView(layout)
             .setPositiveButton(tr("ПРИМЕНИТЬ"), null).setNegativeButton(tr("ЗАКРЫТЬ"), null).create()
         dialog.setOnShowListener {
@@ -1821,6 +1854,10 @@ class MainActivity : Activity() {
             "РАССЧИТАТЬ" to "CALCULATE", "ЖУРНАЛ" to "HISTORY", "ДОБАВИТЬ ТОВАР" to "ADD PRODUCT",
             "ЯЗЫК ПРИЛОЖЕНИЯ" to "APP LANGUAGE", "НАСТРОЙКИ" to "SETTINGS",
             "ПРИМЕНИТЬ" to "APPLY", "ЗАКРЫТЬ" to "CLOSE",
+            "СБРОСИТЬ НАСТРОЙКИ" to "RESET SETTINGS", "Сброс настроек" to "Reset settings",
+            "СБРОСИТЬ" to "RESET", "ОТМЕНА" to "CANCEL",
+            "Вернуть начальные настройки программы? Будут сброшены язык, цветовая схема, светлая/тёмная тема, единица измерения, режим отображения и вид результатов. Товары и история расчётов останутся без изменений." to "Restore the app's default settings? Language, color scheme, light/dark theme, measurement unit, display mode and result view will be reset. Products and calculation history will remain unchanged.",
+            "Настройки возвращены к начальным." to "Settings restored to defaults.",
             "ТЁМНАЯ ТЕМА · НАЖМИ ДЛЯ СВЕТЛОЙ" to "DARK MODE · TAP FOR LIGHT",
             "СВЕТЛАЯ ТЕМА · НАЖМИ ДЛЯ ТЁМНОЙ" to "LIGHT MODE · TAP FOR DARK",
             "СОХРАНИТЬ ПОЛЯ" to "SAVE FIELDS", "Введённые значения сохранены." to "Values saved.",
